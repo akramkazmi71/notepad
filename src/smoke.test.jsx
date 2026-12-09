@@ -19,10 +19,12 @@ describe('App smoke test', () => {
   test('renders and survives core interactions without errors', () => {
     render(<App />);
 
-    // Theme toggle flips the body attribute.
-    const themeBtn = screen.getByRole('button', { name: /switch to (light|dark) mode/i });
-    fireEvent.click(themeBtn);
-    expect(['light', 'dark']).toContain(document.body.getAttribute('data-theme'));
+    // Theme picker applies a chosen theme app-wide (Dark mode + Dracula).
+    fireEvent.click(screen.getByRole('button', { name: /themes & editor appearance/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dark$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Dracula$/i }));
+    expect(document.body.getAttribute('data-theme')).toBe('dark');
+    expect(document.body.getAttribute('data-theme-id')).toBe('dracula');
 
     // Sidebar lists at least one note and "New note" adds another.
     const sidebar = screen.getByRole('complementary', { name: /notes/i });

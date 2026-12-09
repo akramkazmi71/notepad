@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { EditorView } from '@codemirror/view';
-import { oneDark } from '@codemirror/theme-one-dark';
 import { linter, lintGutter } from '@codemirror/lint';
 import { languageExtension } from '../../lib/language';
 import { useShell } from '../../main/store';
@@ -30,10 +29,10 @@ const BASIC_SETUP = {
 // A CodeMirror editor for tool panes: language highlighting, optional read-only,
 // and externally-supplied diagnostics (e.g. a format error) shown inline.
 export default function CodeEditor({ value, onChange, language = 'plaintext', readOnly = false, diagnostics, ariaLabel }) {
-  const { theme, fontSize } = useShell();
+  const { cmTheme, fontSize } = useShell();
 
   const extensions = useMemo(() => {
-    const exts = [languageExtension(LANG_ALIAS[language] ?? language), EditorView.lineWrapping];
+    const exts = [languageExtension(LANG_ALIAS[language] ?? language), cmTheme, EditorView.lineWrapping];
     exts.push(EditorView.theme({ '&': { fontSize: `${fontSize ?? 14}px` } }));
     if (diagnostics) {
       exts.push(lintGutter());
@@ -51,13 +50,12 @@ export default function CodeEditor({ value, onChange, language = 'plaintext', re
       );
     }
     return exts;
-  }, [language, fontSize, diagnostics]);
+  }, [language, fontSize, diagnostics, cmTheme]);
 
   return (
     <CodeMirror
       value={value}
       height="100%"
-      theme={theme === 'dark' ? oneDark : 'light'}
       readOnly={readOnly}
       editable={!readOnly}
       onChange={onChange}

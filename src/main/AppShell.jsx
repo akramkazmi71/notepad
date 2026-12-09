@@ -9,6 +9,8 @@ import { effectiveLanguage } from '../lib/language';
 import { formatDocument, minifyDocument } from '../lib/formatters';
 import { jsonSortKeys } from '../lib/formatters/json';
 import { buildShareUrl, decodeShare } from '../lib/share';
+import { THEMES } from '../lib/themes/registry';
+import { pickTheme } from '../lib/themes/settings';
 import {
   sortLines,
   removeDuplicates,
@@ -207,11 +209,17 @@ export default function AppShell() {
             })),
           ]
         : [];
+    const themeCommands = THEMES.map((t) => ({
+      id: `theme:${t.id}`,
+      label: `Theme: ${t.name}`,
+      keywords: 'color scheme appearance',
+      run: () => shell.setThemeSettings((s) => pickTheme(s, t.id)),
+    }));
     const all = [
       { id: 'act:sidebar', label: 'Toggle sidebar', shortcut: `${mod} B`, run: () => shell.setSidebarCollapsed((v) => !v) },
-      { id: 'act:theme', label: 'Toggle theme', run: () => shell.setTheme((t) => (t === 'dark' ? 'light' : 'dark')) },
       ...editorCommands,
       ...appCommands,
+      ...themeCommands,
     ];
     // Record every run so the palette can surface recently-used items first.
     return all.map((c) => ({ ...c, run: () => { shell.pushRecent(c.id); c.run(); } }));
@@ -226,6 +234,16 @@ export default function AppShell() {
       if (key === 'k') {
         e.preventDefault();
         shell.setPaletteOpen((v) => !v);
+        return;
+      }
+      if (key === '=' || key === '+') {
+        e.preventDefault();
+        shell.setFontSize((f) => Math.min(28, f + 1));
+        return;
+      }
+      if (key === '-') {
+        e.preventDefault();
+        shell.setFontSize((f) => Math.max(10, f - 1));
         return;
       }
       if (route !== 'editor') return;
@@ -270,8 +288,6 @@ export default function AppShell() {
         route={route}
         onNavigate={go}
         editor={editorProps}
-        theme={shell.theme}
-        onToggleTheme={() => shell.setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         onOpenPalette={() => shell.setPaletteOpen(true)}
       />
 

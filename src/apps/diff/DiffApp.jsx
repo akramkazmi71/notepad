@@ -28,7 +28,7 @@ export default function DiffApp() {
   const [reset, setReset] = useState(0);
   const [computed, setComputed] = useState(false);
   const [navIndex, setNavIndex] = useState(0);
-  const { theme, sendToEditor, showToast } = useShell();
+  const { cmTheme, sendToEditor, showToast } = useShell();
   const { navigate } = useHashRoute();
   const diffRef = useRef(null);
   const fileA = useRef(null);
@@ -191,7 +191,7 @@ export default function DiffApp() {
             aDoc={displayA}
             bDoc={displayB}
             language={language}
-            theme={theme}
+            cmTheme={cmTheme}
             resetKey={`${reset}-${anyIgnore}`}
             onChange={anyIgnore ? undefined : (side, text) => (side === 'a' ? setOriginal(text) : setChanged(text))}
             onReady={() => setNavIndex(0)}

@@ -1,20 +1,17 @@
 import { useEffect, useRef, useImperativeHandle, forwardRef } from 'react';
 import { MergeView, unifiedMergeView, getChunks } from '@codemirror/merge';
 import { EditorView, lineNumbers } from '@codemirror/view';
-import { oneDark } from '@codemirror/theme-one-dark';
 import { languageExtension } from '../lib/language';
 
-function base(language, theme) {
-  const exts = [lineNumbers(), EditorView.lineWrapping, languageExtension(language)];
-  if (theme === 'dark') exts.push(oneDark);
-  return exts;
+function base(language, cmTheme) {
+  return [lineNumbers(), EditorView.lineWrapping, languageExtension(language), cmTheme];
 }
 
 // Imperative wrapper around @codemirror/merge. The CodeMirror instance owns the
 // documents (so typing doesn't tear it down); edits flow back via onChange.
 // The view is only rebuilt when mode/language/theme/resetKey change.
 const DiffView = forwardRef(function DiffView(
-  { mode, aDoc, bDoc, language, theme, resetKey, onChange, onReady },
+  { mode, aDoc, bDoc, language, cmTheme, resetKey, onChange, onReady },
   ref
 ) {
   const parentRef = useRef(null);
@@ -33,7 +30,7 @@ const DiffView = forwardRef(function DiffView(
         parent,
         doc: b,
         extensions: [
-          base(language, theme),
+          base(language, cmTheme),
           unifiedMergeView({ original: a, mergeControls: false, collapseUnchanged: { margin: 3, minSize: 4 } }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChange?.('b', u.state.doc.toString());
@@ -47,7 +44,7 @@ const DiffView = forwardRef(function DiffView(
         a: {
           doc: a,
           extensions: [
-            base(language, theme),
+            base(language, cmTheme),
             EditorView.updateListener.of((u) => {
               if (u.docChanged) onChange?.('a', u.state.doc.toString());
             }),
@@ -56,7 +53,7 @@ const DiffView = forwardRef(function DiffView(
         b: {
           doc: b,
           extensions: [
-            base(language, theme),
+            base(language, cmTheme),
             EditorView.updateListener.of((u) => {
               if (u.docChanged) onChange?.('b', u.state.doc.toString());
             }),
@@ -75,7 +72,7 @@ const DiffView = forwardRef(function DiffView(
       instRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, language, theme, resetKey]);
+  }, [mode, language, cmTheme, resetKey]);
 
   function chunks() {
     const inst = instRef.current;

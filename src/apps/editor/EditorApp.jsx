@@ -32,7 +32,8 @@ export default function EditorApp() {
     setNoteLang,
     newNote,
     deleteNote,
-    theme,
+    cmTheme,
+    editorPrefs,
     wrap,
     fontSize,
     setFontSize,
@@ -118,9 +119,10 @@ export default function EditorApp() {
             <Editor
               value={content}
               language={effectiveLang}
-              theme={theme}
+              cmTheme={cmTheme}
               wrap={wrap}
               fontSize={fontSize}
+              editorPrefs={editorPrefs}
               onChange={updateContent}
               onCursor={handleCursor}
               onCreateEditor={handleCreateEditor}

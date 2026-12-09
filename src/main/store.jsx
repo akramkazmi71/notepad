@@ -1,7 +1,21 @@
-import { createContext, useContext, useRef, useState, useCallback, useEffect } from 'react';
+import { createContext, useContext, useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { useNotes } from '../hooks/useNotes';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { load, save } from '../lib/storage';
+import { loadThemeSettings, resolveThemeId, prefersDark } from '../lib/themes/settings';
+import { getTheme } from '../lib/themes/registry';
+import { applyTheme } from '../lib/themes/apply';
+import { cmThemeFor } from '../lib/themes/cm';
+
+export const DEFAULT_EDITOR_PREFS = {
+  fontFamily: 'jetbrains',
+  lineHeight: 1.5,
+  ligatures: false,
+  lineNumbers: true,
+  highlightActiveLine: true,
+  showWhitespace: false,
+  indentGuides: false,
+};
 
 const ShellContext = createContext(null);
 
@@ -16,13 +30,17 @@ const MAX_RECENTS = 6;
 export function ShellProvider({ children }) {
   const notes = useNotes();
 
-  const [theme, setTheme] = usePersistedState(
-    'theme',
-    window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
-  );
+  const [themeSettings, setThemeSettings] = usePersistedState('themeSettings', loadThemeSettings());
+  const [editorPrefs, setEditorPrefs] = usePersistedState('editorPrefs', DEFAULT_EDITOR_PREFS);
+  const [systemDark, setSystemDark] = useState(prefersDark);
   const [wrap, setWrap] = usePersistedState('textWrap', true);
   const [fontSize, setFontSize] = usePersistedState('fontSize', 14);
   const [sidebarCollapsed, setSidebarCollapsed] = usePersistedState('sidebarCollapsed', false);
+
+  const activeThemeId = resolveThemeId(themeSettings, systemDark);
+  const activeTheme = getTheme(activeThemeId);
+  const theme = activeTheme.base; // 'light' | 'dark' alias for components
+  const cmTheme = useMemo(() => cmThemeFor(activeThemeId), [activeThemeId]);
 
   // Transient editor UI state (kept here so the header can drive it).
   const [showFind, setShowFind] = useState(false);
@@ -57,9 +75,18 @@ export function ShellProvider({ children }) {
     });
   }, []);
 
+  // Apply the active theme's CSS variables + CodeMirror theme app-wide.
   useEffect(() => {
-    document.body.setAttribute('data-theme', theme);
-  }, [theme]);
+    applyTheme(activeThemeId);
+  }, [activeThemeId]);
+
+  // Follow the OS preference in System mode and switch automatically.
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e) => setSystemDark(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   // Capture the editor's current selection (or the whole document) so a tool
   // can be pre-filled when switched to from the editor.
@@ -114,7 +141,13 @@ export function ShellProvider({ children }) {
   const value = {
     ...notes,
     theme,
-    setTheme,
+    themeSettings,
+    setThemeSettings,
+    activeThemeId,
+    activeTheme,
+    cmTheme,
+    editorPrefs,
+    setEditorPrefs,
     wrap,
     setWrap,
     fontSize,

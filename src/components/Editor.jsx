@@ -1,16 +1,16 @@
 import { useMemo } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { EditorView } from '@codemirror/view';
-import { oneDark } from '@codemirror/theme-one-dark';
 import { linter, lintGutter } from '@codemirror/lint';
 import { jsonParseLinter } from '@codemirror/lang-json';
 import { languageExtension } from '../lib/language';
+import { appearanceExtensions } from '../lib/editorAppearance';
 
-// Stable reference so CodeMirror doesn't reconfigure on every render.
+// Line numbers / active line are driven by editor prefs, not basicSetup.
 const BASIC_SETUP = {
-  lineNumbers: true,
-  highlightActiveLineGutter: true,
-  highlightActiveLine: true,
+  lineNumbers: false,
+  highlightActiveLineGutter: false,
+  highlightActiveLine: false,
   foldGutter: true,
   dropCursor: true,
   allowMultipleSelections: true,
@@ -22,21 +22,21 @@ const BASIC_SETUP = {
   crosshairCursor: true,
   highlightSelectionMatches: true,
   closeBracketsKeymap: true,
-  // Our own Cmd/Ctrl+F toolbar replaces CodeMirror's search panel.
   searchKeymap: false,
   foldKeymap: true,
   completionKeymap: true,
   lintKeymap: true,
 };
 
-// Thin wrapper around @uiw/react-codemirror that wires language, wrap, theme,
-// font size, JSON linting, cursor reporting, and drag-and-drop.
+// Editor surface for the notes editor: language, wrap, theme, appearance prefs,
+// JSON lint, cursor reporting, and drag-and-drop.
 export default function Editor({
   value,
   language,
-  theme,
+  cmTheme,
   wrap,
   fontSize,
+  editorPrefs,
   onChange,
   onCursor,
   onCreateEditor,
@@ -44,20 +44,14 @@ export default function Editor({
   children,
 }) {
   const extensions = useMemo(() => {
-    const exts = [languageExtension(language)];
+    const exts = [languageExtension(language), cmTheme, ...appearanceExtensions(editorPrefs, fontSize)];
     if (wrap) exts.push(EditorView.lineWrapping);
     if (language === 'json') {
       exts.push(lintGutter());
       exts.push(linter(jsonParseLinter()));
     }
-    exts.push(
-      EditorView.theme({
-        '&': { fontSize: `${fontSize}px` },
-        '.cm-content': { fontSize: `${fontSize}px` },
-      })
-    );
     return exts;
-  }, [language, wrap, fontSize]);
+  }, [language, wrap, fontSize, cmTheme, editorPrefs]);
 
   function handleDrop(e) {
     const file = e.dataTransfer?.files?.[0];
@@ -69,15 +63,10 @@ export default function Editor({
   }
 
   return (
-    <div
-      className="editor-pane"
-      onDrop={handleDrop}
-      onDragOver={(e) => e.preventDefault()}
-    >
+    <div className="editor-pane" onDrop={handleDrop} onDragOver={(e) => e.preventDefault()}>
       <CodeMirror
         value={value}
         height="100%"
-        theme={theme === 'dark' ? oneDark : 'light'}
         onChange={onChange}
         onUpdate={(vu) => {
           if (!onCursor) return;

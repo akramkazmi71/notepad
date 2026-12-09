@@ -10,6 +10,17 @@
       content="Textpad — a browser-based text editor with multiple notes, syntax highlighting, JSON tools, Markdown preview, find and replace, and shareable links"
     />
     <title>Textpad</title>
+    <script>
+      // Apply the saved theme's CSS variables before first paint (no flash).
+      try {
+        var boot = JSON.parse(localStorage.getItem('textpad.themeVars') || 'null');
+        if (boot && boot.vars) {
+          var root = document.documentElement;
+          for (var k in boot.vars) root.style.setProperty(k, boot.vars[k]);
+          root.setAttribute('data-theme', boot.base);
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

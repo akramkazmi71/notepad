@@ -2,8 +2,6 @@ import {
   PanelLeft,
   Search,
   WrapText,
-  Sun,
-  Moon,
   FolderOpen,
   Download,
   Share2,
@@ -18,19 +16,13 @@ import IconButton from './IconButton';
 import EditableTitle from './EditableTitle';
 import Menu from './Menu';
 import AppSwitcher from './AppSwitcher';
+import ThemePicker from './ThemePicker';
 
 // The single top bar for the whole suite. Left: sidebar toggle (editor only),
 // logo, app switcher, and the editable document title (editor only). Right:
 // app-specific controls (editor keeps find/wrap/open/share/download/Tools),
 // then the always-present theme toggle and command-palette button.
-export default function ShellHeader({
-  route,
-  onNavigate,
-  editor,
-  theme,
-  onToggleTheme,
-  onOpenPalette,
-}) {
+export default function ShellHeader({ route, onNavigate, editor, onOpenPalette }) {
   const isEditor = route === 'editor';
 
   const toolsItems = [
@@ -91,11 +83,7 @@ export default function ShellHeader({
         )}
 
         <span className="header-divider" aria-hidden="true" />
-        <IconButton
-          icon={theme === 'dark' ? Sun : Moon}
-          label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-          onClick={onToggleTheme}
-        />
+        <ThemePicker />
         <IconButton icon={Command} label="Command palette (Ctrl/Cmd+K)" onClick={onOpenPalette} />
       </div>
     </header>
