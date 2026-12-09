@@ -34,6 +34,10 @@ function matchPositions(docText, { search, caseSensitive, regexp, wholeWord }) {
   return out;
 }
 
+function indexOfSelection(positions, sel) {
+  return positions.findIndex((p) => p.from === sel.from && p.to === sel.to);
+}
+
 // A floating find/replace widget modeled on VSCode: match counter, prev/next,
 // case / whole-word / regex toggles, and an expandable replace row.
 export default function FindWidget({ viewRef, replaceMode, focusSignal, onClose }) {
@@ -45,82 +49,99 @@ export default function FindWidget({ viewRef, replaceMode, focusSignal, onClose 
   const [showReplace, setShowReplace] = useState(replaceMode);
   const [info, setInfo] = useState({ current: 0, total: 0, invalid: false });
   const findInputRef = useRef(null);
+  const anchorRef = useRef(0); // cursor position when the widget was opened
 
-  const buildQuery = useCallback(
-    (search) => new SearchQuery({ search, replace, caseSensitive, regexp, wholeWord }),
-    [replace, caseSensitive, regexp, wholeWord]
-  );
+  // Recompute the counter from the current selection.
+  const syncCounter = useCallback(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const positions = matchPositions(view.state.doc.toString(), { search: query, caseSensitive, regexp, wholeWord });
+    if (positions === null) {
+      setInfo({ current: 0, total: 0, invalid: true });
+      return;
+    }
+    const idx = indexOfSelection(positions, view.state.selection.main);
+    setInfo({ current: idx + 1, total: positions.length, invalid: false });
+  }, [viewRef, query, caseSensitive, regexp, wholeWord]);
 
-  // Recompute the counter from the current selection + all match positions.
-  const refresh = useCallback(
-    (search) => {
-      const view = viewRef.current;
-      if (!view) return;
-      const positions = matchPositions(view.state.doc.toString(), { search, caseSensitive, regexp, wholeWord });
-      if (positions === null) {
-        setInfo({ current: 0, total: 0, invalid: true });
-        return;
-      }
-      const sel = view.state.selection.main;
-      let current = positions.findIndex((p) => p.from === sel.from && p.to === sel.to) + 1;
-      if (!current && positions.length) {
-        const nextIdx = positions.findIndex((p) => p.from >= sel.from);
-        current = nextIdx === -1 ? 0 : 0; // not on a match yet
-      }
-      setInfo({ current, total: positions.length, invalid: false });
-    },
-    [viewRef, caseSensitive, regexp, wholeWord]
-  );
-
-  // Push the query into CodeMirror whenever it or the options change.
+  // Push the query into CodeMirror and reveal the first match at/after the
+  // opening cursor — WITHOUT focusing the editor (focus stays in the find box).
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    view.dispatch({ effects: setSearchQuery.of(buildQuery(query)) });
-    refresh(query);
-  }, [query, buildQuery, refresh, viewRef]);
+    const q = new SearchQuery({ search: query, replace, caseSensitive, regexp, wholeWord });
+    const positions = matchPositions(view.state.doc.toString(), { search: query, caseSensitive, regexp, wholeWord });
+    if (positions === null) {
+      view.dispatch({ effects: setSearchQuery.of(q) });
+      setInfo({ current: 0, total: 0, invalid: true });
+      return;
+    }
+    if (!positions.length) {
+      view.dispatch({ effects: setSearchQuery.of(q) });
+      setInfo({ current: 0, total: 0, invalid: false });
+      return;
+    }
+    let idx = positions.findIndex((p) => p.from >= anchorRef.current);
+    if (idx === -1) idx = 0;
+    const p = positions[idx];
+    view.dispatch({ effects: setSearchQuery.of(q), selection: { anchor: p.from, head: p.to }, scrollIntoView: true });
+    setInfo({ current: idx + 1, total: positions.length, invalid: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, caseSensitive, regexp, wholeWord]);
 
-  // Focus + select the find field when opened (or re-opened via Cmd+F).
+  // Focus + select the find field when opened (or re-opened via Cmd+F), and
+  // remember the cursor as the anchor for "first match".
   useEffect(() => {
     const view = viewRef.current;
     const sel = view?.state.selection.main;
-    if (view && sel && !sel.empty) {
-      const selected = view.state.doc.sliceString(sel.from, sel.to);
-      if (selected && !selected.includes('\n')) setQuery(selected);
+    if (view && sel) {
+      anchorRef.current = sel.from;
+      if (!sel.empty) {
+        const selected = view.state.doc.sliceString(sel.from, sel.to);
+        if (selected && !selected.includes('\n')) setQuery(selected);
+      }
     }
     findInputRef.current?.focus();
     findInputRef.current?.select();
   }, [focusSignal, viewRef]);
 
+  // Keep the live query's replacement text current without moving the selection.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: query, replace, caseSensitive, regexp, wholeWord })) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replace]);
+
   useEffect(() => {
     if (replaceMode) setShowReplace(true);
   }, [replaceMode]);
 
+  // Navigation never focuses the editor (that would let Enter's follow-up input
+  // event insert a newline over the selected match).
   function next() {
     const view = viewRef.current;
     if (!view) return;
     findNext(view);
-    refresh(query);
-    view.focus();
+    syncCounter();
   }
   function prev() {
     const view = viewRef.current;
     if (!view) return;
     findPrevious(view);
-    refresh(query);
-    view.focus();
+    syncCounter();
   }
   function doReplace() {
     const view = viewRef.current;
     if (!view) return;
     replaceNext(view);
-    refresh(query);
+    syncCounter();
   }
   function doReplaceAll() {
     const view = viewRef.current;
     if (!view) return;
     replaceAll(view);
-    refresh(query);
+    syncCounter();
   }
 
   const counter = info.invalid
