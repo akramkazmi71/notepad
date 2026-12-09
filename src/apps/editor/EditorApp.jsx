@@ -4,6 +4,7 @@ import StatusBar from '../../components/StatusBar';
 import Editor from '../../components/Editor';
 import EmptyState from '../../components/EmptyState';
 import MarkdownPreview from '../../components/MarkdownPreview';
+import FindWidget from '../../components/FindWidget';
 import { useShell } from '../../main/store';
 import { effectiveLanguage } from '../../lib/language';
 
@@ -37,6 +38,10 @@ export default function EditorApp() {
     fontSize,
     setFontSize,
     sidebarCollapsed,
+    showFind,
+    setShowFind,
+    findReplaceMode,
+    findSignal,
     previewOpen,
     setPreviewOpen,
     cursor,
@@ -126,6 +131,14 @@ export default function EditorApp() {
               onDropFile={(name, text) => newNote({ title: name, content: text })}
             >
               {content.length === 0 && <EmptyState />}
+              {showFind && (
+                <FindWidget
+                  viewRef={editorViewRef}
+                  replaceMode={findReplaceMode}
+                  focusSignal={findSignal}
+                  onClose={() => setShowFind(false)}
+                />
+              )}
             </Editor>
             {previewOpen && isMarkdown && <MarkdownPreview content={content} />}
           </div>

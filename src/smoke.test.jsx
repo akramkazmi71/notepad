@@ -48,6 +48,21 @@ describe('App smoke test', () => {
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
+  test('find widget opens on Cmd+F with toggles, and Cmd+H expands replace', () => {
+    render(<App />);
+
+    fireEvent.keyDown(window, { key: 'f', metaKey: true });
+    expect(screen.getByRole('search', { name: /find and replace/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /^find$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /match case/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /match whole word/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /regular expression/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'h', metaKey: true });
+    expect(screen.getByRole('textbox', { name: /^replace$/i })).toBeInTheDocument();
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
   test('hash route loads a lazy tool app with the editor bridge', async () => {
     window.location.hash = '#/diff';
     render(<App />);

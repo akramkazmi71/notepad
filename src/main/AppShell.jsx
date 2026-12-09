@@ -8,7 +8,6 @@ import { APPS, getApp } from './appRegistry';
 import { effectiveLanguage } from '../lib/language';
 import { formatDocument, minifyDocument } from '../lib/formatters';
 import { jsonSortKeys } from '../lib/formatters/json';
-import { openSearchPanel } from '@codemirror/search';
 import { buildShareUrl, decodeShare } from '../lib/share';
 import { THEMES } from '../lib/themes/registry';
 import { pickTheme } from '../lib/themes/settings';
@@ -90,13 +89,8 @@ export default function AppShell() {
 
   const openFile = useCallback(() => fileInputRef.current?.click(), []);
 
-  const openSearch = useCallback(() => {
-    const view = shell.editorViewRef.current;
-    if (view) {
-      openSearchPanel(view);
-      view.focus();
-    }
-  }, [shell]);
+  const openSearch = useCallback(() => shell.openFind(false), [shell]);
+  const openReplace = useCallback(() => shell.openFind(true), [shell]);
 
   function onFileChosen(e) {
     const file = e.target.files?.[0];
@@ -203,7 +197,8 @@ export default function AppShell() {
       route === 'editor'
         ? [
             { id: 'act:new', label: 'New note', shortcut: `${mod} N`, icon: FileText, run: () => shell.newNote() },
-            { id: 'act:find', label: 'Find & replace', shortcut: `${mod} F`, run: openSearch },
+            { id: 'act:find', label: 'Find', shortcut: `${mod} F`, run: openSearch },
+            { id: 'act:replace', label: 'Replace', shortcut: `${mod} H`, run: openReplace },
             { id: 'act:download', label: 'Download', shortcut: `${mod} S`, run: download },
             { id: 'act:share', label: 'Copy share link', run: share },
             { id: 'act:open', label: 'Open file…', run: openFile },
@@ -232,7 +227,7 @@ export default function AppShell() {
     ];
     // Record every run so the palette can surface recently-used items first.
     return all.map((c) => ({ ...c, run: () => { shell.pushRecent(c.id); c.run(); } }));
-  }, [route, shell, go, download, share, openFile, openSearch, format, minify, sortKeys, isJson, quickActions, applyEditorTransform]);
+  }, [route, shell, go, download, share, openFile, openSearch, openReplace, format, minify, sortKeys, isJson, quickActions, applyEditorTransform]);
 
   // ---- Global keyboard shortcuts ----
   useEffect(() => {
@@ -259,6 +254,9 @@ export default function AppShell() {
       if (key === 'f') {
         e.preventDefault();
         openSearch();
+      } else if (key === 'h') {
+        e.preventDefault();
+        openReplace();
       } else if (key === 's') {
         e.preventDefault();
         download();
@@ -272,7 +270,7 @@ export default function AppShell() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [route, shell, download, openSearch]);
+  }, [route, shell, download, openSearch, openReplace]);
 
   const editorProps = {
     title: shell.activeNote?.title ?? 'Untitled',

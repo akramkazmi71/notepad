@@ -3,6 +3,7 @@ import CodeMirror from '@uiw/react-codemirror';
 import { EditorView } from '@codemirror/view';
 import { linter, lintGutter } from '@codemirror/lint';
 import { jsonParseLinter } from '@codemirror/lang-json';
+import { search } from '@codemirror/search';
 import { languageExtension } from '../lib/language';
 import { appearanceExtensions } from '../lib/editorAppearance';
 
@@ -22,7 +23,7 @@ const BASIC_SETUP = {
   crosshairCursor: true,
   highlightSelectionMatches: true,
   closeBracketsKeymap: true,
-  searchKeymap: true,
+  searchKeymap: false,
   foldKeymap: true,
   completionKeymap: true,
   lintKeymap: true,
@@ -44,7 +45,9 @@ export default function Editor({
   children,
 }) {
   const extensions = useMemo(() => {
-    const exts = [languageExtension(language), ...appearanceExtensions(editorPrefs, fontSize)];
+    // Our own VSCode-style find widget drives this search engine; we never open
+    // CodeMirror's built-in panel.
+    const exts = [search(), languageExtension(language), ...appearanceExtensions(editorPrefs, fontSize)];
     if (wrap) exts.push(EditorView.lineWrapping);
     if (language === 'json') {
       exts.push(lintGutter());

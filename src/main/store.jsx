@@ -44,6 +44,14 @@ export function ShellProvider({ children }) {
 
   // Transient editor UI state (kept here so the header can drive it).
   const [showFind, setShowFind] = useState(false);
+  const [findReplaceMode, setFindReplaceMode] = useState(false);
+  const [findSignal, setFindSignal] = useState(0);
+  // Open the find widget (bumping findSignal re-focuses it if already open).
+  const openFind = useCallback((replace = false) => {
+    setShowFind(true);
+    setFindReplaceMode(replace);
+    setFindSignal((n) => n + 1);
+  }, []);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
@@ -156,6 +164,9 @@ export function ShellProvider({ children }) {
     setSidebarCollapsed,
     showFind,
     setShowFind,
+    findReplaceMode,
+    findSignal,
+    openFind,
     previewOpen,
     setPreviewOpen,
     paletteOpen,

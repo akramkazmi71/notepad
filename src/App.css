@@ -1247,6 +1247,146 @@ kbd {
   font-size: 0.9rem;
 }
 
+/* VSCode-style find/replace widget (floating, top-right of the editor) */
+.find-widget {
+  position: absolute;
+  top: 8px;
+  right: 18px;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 4px 4px 4px 2px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  max-width: min(460px, calc(100% - 28px));
+}
+
+.fw-expand {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.fw-expand:hover {
+  color: var(--text-primary);
+}
+
+.fw-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fw-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.fw-field {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  padding-right: 2px;
+}
+
+.fw-field:focus-within {
+  border-color: var(--accent-primary);
+}
+
+.fw-input {
+  flex: 1;
+  min-width: 80px;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.fw-input.fw-invalid {
+  color: var(--danger);
+}
+
+.fw-count {
+  flex-shrink: 0;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.fw-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.fw-toggle:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.fw-toggle.active {
+  background: color-mix(in srgb, var(--accent-primary) 25%, transparent);
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.fw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.fw-btn:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.fw-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fw-btn.fw-text {
+  padding: 0 8px;
+}
+
 /* Theme picker */
 .theme-picker {
   position: relative;
