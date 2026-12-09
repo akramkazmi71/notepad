@@ -50,10 +50,10 @@ describe('App smoke test', () => {
     window.location.hash = '#/diff';
     render(<App />);
 
-    // Lazy-loaded tool renders via Suspense, with Send to editor / Copy output.
-    expect(await screen.findByText(/full tool arrives in Phase 4/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /send to editor/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /copy output/i })).toBeInTheDocument();
+    // Lazy-loaded Diff app renders via Suspense with its diff-specific controls.
+    expect(await screen.findByRole('button', { name: /copy unified diff/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^split$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /original → editor/i })).toBeInTheDocument();
     expect(errorSpy).not.toHaveBeenCalled();
   });
 });
