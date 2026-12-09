@@ -205,6 +205,14 @@
   color: var(--accent-primary);
 }
 
+.btn-wrap {
+  white-space: nowrap;
+}
+
+.btn-wrap.active {
+  border-color: var(--accent-primary);
+}
+
 .detected-language {
   margin-left: 1rem;
   font-size: 0.8rem;

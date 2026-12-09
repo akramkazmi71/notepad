@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { jsonrepair } from 'jsonrepair';
 import CodeMirror from '@uiw/react-codemirror';
+import { EditorView } from '@codemirror/view';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
@@ -11,6 +12,15 @@ import { markdown } from '@codemirror/lang-markdown';
 import { go } from '@codemirror/lang-go';
 import './App.css';
 
+function getInitialTextWrap() {
+  try {
+    const savedWrap = localStorage.getItem('textWrap');
+    return savedWrap === null ? true : savedWrap === 'true';
+  } catch {
+    return true;
+  }
+}
+
 function App() {
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('textpad');
@@ -19,6 +29,7 @@ function App() {
     if (savedTheme) return savedTheme;
     return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   });
+  const [isTextWrapped, setIsTextWrapped] = useState(getInitialTextWrap);
 
   const [showFindReplace, setShowFindReplace] = useState(false);
   const [findText, setFindText] = useState('');
@@ -33,6 +44,14 @@ function App() {
     document.body.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('textWrap', String(isTextWrapped));
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  }, [isTextWrapped]);
 
   // Detect language from content
   useEffect(() => {
@@ -127,6 +146,10 @@ function App() {
 
   function toggleTheme() {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark');
+  }
+
+  function toggleTextWrap() {
+    setIsTextWrapped((prev) => !prev);
   }
 
   function downloadTxtFile() {
@@ -256,6 +279,15 @@ function App() {
           >
             {theme === 'dark' ? '☀️' : '🌙'}
           </button>
+          <button
+            type="button"
+            onClick={toggleTextWrap}
+            aria-pressed={isTextWrapped}
+            className={`btn btn-secondary btn-wrap ${isTextWrapped ? 'active' : ''}`}
+            title={`Turn text wrap ${isTextWrapped ? 'off' : 'on'}`}
+          >
+            Wrap: {isTextWrapped ? 'On' : 'Off'}
+          </button>
           <input
             type="text"
             value={fileName}
@@ -317,7 +349,10 @@ function App() {
           height="100%"
           theme={theme === 'dark' ? oneDark : 'light'}
           onChange={(value) => setText(value)}
-          extensions={[getLanguageExtension()]}
+          extensions={[
+            getLanguageExtension(),
+            ...(isTextWrapped ? [EditorView.lineWrapping] : []),
+          ]}
           onCreateEditor={(view) => {
             editorViewRef.current = view;
           }}
