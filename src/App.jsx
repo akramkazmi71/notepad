@@ -1,386 +1,301 @@
-import { useState, useEffect, useRef } from 'react';
-import { jsonrepair } from 'jsonrepair';
-import CodeMirror from '@uiw/react-codemirror';
-import { EditorView } from '@codemirror/view';
-import { oneDark } from '@codemirror/theme-one-dark';
-import { javascript } from '@codemirror/lang-javascript';
-import { python } from '@codemirror/lang-python';
-import { json } from '@codemirror/lang-json';
-import { html } from '@codemirror/lang-html';
-import { css } from '@codemirror/lang-css';
-import { markdown } from '@codemirror/lang-markdown';
-import { go } from '@codemirror/lang-go';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import Header from './components/Header';
+import Sidebar from './components/Sidebar';
+import StatusBar from './components/StatusBar';
+import FindReplace from './components/FindReplace';
+import Editor from './components/Editor';
+import EmptyState from './components/EmptyState';
+import MarkdownPreview from './components/MarkdownPreview';
+import CommandPalette from './components/CommandPalette';
+import { useNotes } from './hooks/useNotes';
+import { usePersistedState } from './hooks/usePersistedState';
+import { effectiveLanguage, labelFor } from './lib/language';
+import { jsonFormat, jsonMinify, jsonSortKeys } from './lib/format';
+import { buildShareUrl, decodeShare } from './lib/share';
 import './App.css';
 
-function getInitialTextWrap() {
-  try {
-    const savedWrap = localStorage.getItem('textWrap');
-    return savedWrap === null ? true : savedWrap === 'true';
-  } catch {
-    return true;
-  }
+const MIN_FONT = 10;
+const MAX_FONT = 28;
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+const mod = isMac ? '⌘' : 'Ctrl';
+
+function countWords(text) {
+  const m = text.trim().match(/\S+/g);
+  return m ? m.length : 0;
 }
 
-function App() {
-  const [text, setText] = useState('');
-  const [fileName, setFileName] = useState('textpad');
-  const [theme, setTheme] = useState(() => {
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme) return savedTheme;
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  });
-  const [isTextWrapped, setIsTextWrapped] = useState(getInitialTextWrap);
+export default function App() {
+  const {
+    notes,
+    activeNote,
+    activeId,
+    saveStatus,
+    setActiveId,
+    updateContent,
+    renameNote,
+    setNoteLang,
+    newNote,
+    deleteNote,
+  } = useNotes();
 
-  const [showFindReplace, setShowFindReplace] = useState(false);
-  const [findText, setFindText] = useState('');
-  const [replaceText, setReplaceText] = useState('');
-  const [currentMatch, setCurrentMatch] = useState(0);
-  const [totalMatches, setTotalMatches] = useState(0);
-  const [detectedLanguage, setDetectedLanguage] = useState('Plain Text');
-  const findInputRef = useRef(null);
+  const [theme, setTheme] = usePersistedState(
+    'theme',
+    window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  );
+  const [wrap, setWrap] = usePersistedState('textWrap', true);
+  const [fontSize, setFontSize] = usePersistedState('fontSize', 14);
+  const [sidebarCollapsed, setSidebarCollapsed] = usePersistedState('sidebarCollapsed', false);
+
+  const [showFind, setShowFind] = useState(false);
+  const [showPalette, setShowPalette] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [cursor, setCursor] = useState({ line: 1, col: 1 });
+  const [toast, setToast] = useState(null);
+
   const editorViewRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const toastTimer = useRef(null);
 
+  const content = activeNote?.content ?? '';
+  const langOverride = activeNote?.lang ?? 'auto';
+  const effectiveLang = useMemo(
+    () => effectiveLanguage(langOverride, content),
+    [langOverride, content]
+  );
+  const isJson = effectiveLang === 'json';
+  const isMarkdown = effectiveLang === 'markdown';
+
+  const words = useMemo(() => countWords(content), [content]);
+  const chars = content.length;
+
+  // Apply + persist theme on the document body.
   useEffect(() => {
     document.body.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
   }, [theme]);
 
+  // Markdown preview only makes sense in Markdown mode.
   useEffect(() => {
+    if (!isMarkdown && previewOpen) setPreviewOpen(false);
+  }, [isMarkdown, previewOpen]);
+
+  // Load a shared note from the URL hash on first mount.
+  useEffect(() => {
+    const shared = decodeShare(window.location.hash);
+    if (shared) {
+      newNote({ title: shared.title, content: shared.content });
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function showToast(message) {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2000);
+  }
+
+  const download = useCallback(() => {
+    const name = (activeNote?.title || 'textpad').trim() || 'textpad';
+    const blob = new Blob([content], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }, [activeNote, content]);
+
+  const share = useCallback(async () => {
+    const url = buildShareUrl({ title: activeNote?.title, content });
     try {
-      localStorage.setItem('textWrap', String(isTextWrapped));
+      await navigator.clipboard.writeText(url);
+      showToast('Share link copied to clipboard');
     } catch {
-      // Ignore storage errors in restricted environments.
+      showToast('Could not copy — copy from the address bar');
+      window.prompt('Copy this share link:', url);
     }
-  }, [isTextWrapped]);
+  }, [activeNote, content]);
 
-  // Detect language from content
-  useEffect(() => {
-    const detected = detectLanguage(text);
-    setDetectedLanguage(detected);
-  }, [text]);
+  const openFile = useCallback(() => fileInputRef.current?.click(), []);
 
-  function detectLanguage(content) {
-    if (!content.trim()) return 'Plain Text';
-
-    // JSON detection
-    if (content.trim().startsWith('{') || content.trim().startsWith('[')) {
-      try {
-        JSON.parse(content);
-        return 'JSON';
-      } catch (e) {
-        // Continue to other checks
-      }
-    }
-
-    // TypeScript detection (check before JavaScript)
-    if (/\b(interface|type)\s+\w+/.test(content) ||
-      /:\s*(string|number|boolean|any)/.test(content) ||
-      /implements\s+\w+/.test(content)) {
-      return 'TypeScript';
-    }
-
-    // Go detection
-    if (/package\s+\w+/.test(content) ||
-      /func\s+\w+/.test(content) ||
-      /fmt\./.test(content) ||
-      /go\s+func/.test(content)) {
-      return 'Go';
-    }
-
-    // Python detection (improved with multiline flag)
-    if (/^\s*def\s+\w+/m.test(content) ||
-      /^\s*class\s+\w+/m.test(content) ||
-      /^\s*import\s+\w+/m.test(content) ||
-      /^\s*from\s+\w+\s+import/m.test(content) ||
-      /^\s*print\s*\(/m.test(content)) {
-      return 'Python';
-    }
-
-    // HTML detection
-    if (/<(!DOCTYPE|html|head|body|div|span|p|a|img)/.test(content)) {
-      return 'HTML';
-    }
-
-    // CSS detection
-    if (/[.#]?\w+\s*\{[^}]*\}/.test(content) && /[a-z-]+:\s*[^;]+;/.test(content)) {
-      return 'CSS';
-    }
-
-    // Markdown detection
-    if (/^#{1,6}\s/m.test(content) ||
-      /\[.*\]\(.*\)/.test(content) ||
-      /^[-*]\s/m.test(content)) {
-      return 'Markdown';
-    }
-
-    // JavaScript detection
-    if (/\b(function|const|let|var|=>|import|export|require)\b/.test(content)) {
-      return 'JavaScript';
-    }
-
-    return 'Plain Text';
+  function onFileChosen(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      newNote({ title: file.name, content: String(reader.result ?? '') });
+    };
+    reader.readAsText(file);
+    e.target.value = '';
   }
 
-  function getLanguageExtension() {
-    switch (detectedLanguage) {
-      case 'JSON':
-        return json();
-      case 'JavaScript':
-        return javascript();
-      case 'TypeScript':
-        return javascript({ typescript: true });
-      case 'Python':
-        return python();
-      case 'HTML':
-        return html();
-      case 'CSS':
-        return css();
-      case 'Markdown':
-        return markdown();
-      case 'Go':
-        return go();
-      default:
-        return [];
-    }
-  }
-
-  function toggleTheme() {
-    setTheme(prev => prev === 'dark' ? 'light' : 'dark');
-  }
-
-  function toggleTextWrap() {
-    setIsTextWrapped((prev) => !prev);
-  }
-
-  function downloadTxtFile() {
-    const element = document.createElement("a");
-    const file = new Blob([text], { type: 'text/plain' });
-    element.href = URL.createObjectURL(file);
-    let docName = fileName.trim();
-    if (docName === "") docName = "textpad";
-    element.download = docName;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-  }
-
-  function prettyPrint() {
+  function runTransform(fn, label) {
     try {
-      // Try to repair the JSON first if it's invalid, or just parse it if it's valid
-      let repaired;
-      try {
-        repaired = jsonrepair(text);
-      } catch (err) {
-        // If repair fails, it might be multiple objects concatenated. Try wrapping in []
-        console.log("Initial repair failed, trying to wrap in []");
-        repaired = jsonrepair(`[${text}]`);
-      }
-      const obj = JSON.parse(repaired);
-      const pretty = JSON.stringify(obj, undefined, 4);
-      setText(pretty);
+      updateContent(fn(content));
     } catch (err) {
-      console.error("JSON formatting failed:", err);
-      alert("Could not format JSON. Please check the syntax.");
+      showToast(`${label} failed: ${err?.message || 'invalid input'}`);
     }
   }
 
-  function findNext() {
-    if (!findText || !editorViewRef.current) {
-      setCurrentMatch(0);
-      setTotalMatches(0);
-      return;
+  const format = useCallback(() => {
+    if (isJson) runTransform(jsonFormat, 'Format');
+    else showToast(`No formatter for ${labelFor(effectiveLang)} yet`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isJson, effectiveLang, content]);
+
+  const minify = useCallback(() => runTransform(jsonMinify, 'Minify'), [content]);
+  const sortKeys = useCallback(() => runTransform(jsonSortKeys, 'Sort keys'), [content]);
+
+  const handleCursor = useCallback((next) => {
+    setCursor((prev) =>
+      prev.line === next.line && prev.col === next.col ? prev : next
+    );
+  }, []);
+
+  const changeFont = useCallback(
+    (delta) => setFontSize((f) => Math.min(MAX_FONT, Math.max(MIN_FONT, f + delta))),
+    [setFontSize]
+  );
+
+  const commands = useMemo(
+    () => [
+      { id: 'new', label: 'New note', shortcut: `${mod} N`, run: () => newNote() },
+      { id: 'find', label: 'Find & replace', shortcut: `${mod} F`, run: () => setShowFind(true) },
+      { id: 'download', label: 'Download', shortcut: `${mod} S`, run: download },
+      { id: 'share', label: 'Copy share link', run: share },
+      { id: 'open', label: 'Open file…', run: openFile },
+      { id: 'sidebar', label: 'Toggle sidebar', shortcut: `${mod} B`, run: () => setSidebarCollapsed((v) => !v) },
+      { id: 'wrap', label: 'Toggle text wrap', run: () => setWrap((v) => !v) },
+      { id: 'theme', label: 'Toggle theme', run: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')) },
+      { id: 'format', label: 'Format', run: format },
+      { id: 'minify', label: 'Minify JSON', run: minify, disabled: !isJson },
+      { id: 'sort', label: 'Sort JSON keys', run: sortKeys, disabled: !isJson },
+      { id: 'font-inc', label: 'Increase font size', run: () => changeFont(1) },
+      { id: 'font-dec', label: 'Decrease font size', run: () => changeFont(-1) },
+      { id: 'preview', label: 'Toggle Markdown preview', run: () => setPreviewOpen((v) => !v), disabled: !isMarkdown },
+    ],
+    [newNote, download, share, openFile, format, minify, sortKeys, changeFont, isJson, isMarkdown, setSidebarCollapsed, setWrap, setTheme]
+  );
+
+  // Global keyboard shortcuts.
+  useEffect(() => {
+    function onKey(e) {
+      const meta = e.metaKey || e.ctrlKey;
+      if (!meta) return;
+      const key = e.key.toLowerCase();
+      if (key === 'k') {
+        e.preventDefault();
+        setShowPalette((v) => !v);
+      } else if (key === 'f') {
+        e.preventDefault();
+        setShowFind((v) => !v);
+      } else if (key === 's') {
+        e.preventDefault();
+        download();
+      } else if (key === 'b') {
+        e.preventDefault();
+        setSidebarCollapsed((v) => !v);
+      } else if (key === 'n') {
+        e.preventDefault();
+        newNote();
+      }
     }
-
-    const view = editorViewRef.current;
-    const content = text;
-    const searchText = findText.toLowerCase();
-    const lowerContent = content.toLowerCase();
-
-    // Find all matches
-    const matches = [];
-    let pos = 0;
-    while ((pos = lowerContent.indexOf(searchText, pos)) !== -1) {
-      matches.push(pos);
-      pos += searchText.length;
-    }
-
-    setTotalMatches(matches.length);
-
-    if (matches.length === 0) {
-      setCurrentMatch(0);
-      return;
-    }
-
-    // Get current cursor position
-    const currentPos = view.state.selection.main.head;
-    let nextMatchIndex = matches.findIndex(pos => pos >= currentPos);
-
-    // Wrap around if needed
-    if (nextMatchIndex === -1) {
-      nextMatchIndex = 0;
-    }
-
-    const matchPos = matches[nextMatchIndex];
-    setCurrentMatch(nextMatchIndex + 1);
-
-    // Set selection in CodeMirror
-    view.dispatch({
-      selection: { anchor: matchPos, head: matchPos + findText.length },
-      scrollIntoView: true
-    });
-    view.focus();
-  }
-
-
-  function replace() {
-    if (!findText || !editorViewRef.current) return;
-
-    const view = editorViewRef.current;
-    const selection = view.state.selection.main;
-    const selectedText = view.state.doc.sliceString(selection.from, selection.to);
-
-    if (selectedText.toLowerCase() === findText.toLowerCase()) {
-      view.dispatch({
-        changes: { from: selection.from, to: selection.to, insert: replaceText },
-        selection: { anchor: selection.from, head: selection.from + replaceText.length }
-      });
-    } else {
-      findNext();
-    }
-  }
-
-  function replaceAll() {
-    if (!findText) return;
-    // Case-insensitive replace all
-    const regex = new RegExp(findText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); // Added 'i' flag
-    const newText = text.replace(regex, replaceText);
-    setText(newText);
-  }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [download, newNote, setSidebarCollapsed]);
 
   return (
     <div className="app-container">
-      <header className="app-header">
-        <div className="logo">Notepad</div>
-        <div className="controls">
-          {detectedLanguage !== 'Plain Text' && (
-            <span className="detected-language">{detectedLanguage}</span>
-          )}
-          <button
-            onClick={() => setShowFindReplace(!showFindReplace)}
-            className={`btn btn-icon ${showFindReplace ? 'active' : ''}`}
-            title="Find and Replace"
-          >
-            🔍
-          </button>
-          <button
-            onClick={toggleTheme}
-            className="btn btn-icon"
-            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-          >
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
-          <button
-            type="button"
-            onClick={toggleTextWrap}
-            aria-pressed={isTextWrapped}
-            className={`btn btn-secondary btn-wrap ${isTextWrapped ? 'active' : ''}`}
-            title={`Turn text wrap ${isTextWrapped ? 'off' : 'on'}`}
-          >
-            Wrap: {isTextWrapped ? 'On' : 'Off'}
-          </button>
-          <input
-            type="text"
-            value={fileName}
-            onChange={(e) => setFileName(e.target.value)}
-            className="filename-input"
-            placeholder="Filename"
-          />
-          <button onClick={prettyPrint} className="btn btn-primary">Format JSON</button>
-          <button onClick={downloadTxtFile} className="btn btn-secondary">Download</button>
-        </div>
-      </header>
+      <Header
+        title={activeNote?.title ?? 'Untitled'}
+        onRename={(t) => activeId && renameNote(activeId, t)}
+        onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
+        onToggleFind={() => setShowFind((v) => !v)}
+        findActive={showFind}
+        wrap={wrap}
+        onToggleWrap={() => setWrap((v) => !v)}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onOpen={openFile}
+        onDownload={download}
+        onShare={share}
+        isJson={isJson}
+        onFormat={format}
+        onMinify={minify}
+        onSortKeys={sortKeys}
+      />
 
-      {showFindReplace && (
-        <div className="find-replace-toolbar">
-          <div className="fr-group">
-            <input
-              ref={findInputRef}
-              type="text"
-              placeholder="Find..."
-              value={findText}
-              onChange={(e) => {
-                setFindText(e.target.value);
-                setCurrentMatch(0);
-                setTotalMatches(0);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  findNext();
-                }
-              }}
-              className="fr-input"
-            />
-            {totalMatches > 0 && (
-              <span className="match-counter">
-                {currentMatch}/{totalMatches}
-              </span>
-            )}
-            <button onClick={findNext} className="btn btn-secondary btn-sm">Next</button>
-          </div>
-          <div className="fr-group">
-            <input
-              type="text"
-              placeholder="Replace..."
-              value={replaceText}
-              onChange={(e) => setReplaceText(e.target.value)}
-              className="fr-input"
-            />
-            <button onClick={replace} className="btn btn-secondary btn-sm">Replace</button>
-            <button onClick={replaceAll} className="btn btn-secondary btn-sm">Replace All</button>
-          </div>
-        </div>
+      {showFind && (
+        <FindReplace
+          viewRef={editorViewRef}
+          text={content}
+          onChangeText={updateContent}
+          onClose={() => setShowFind(false)}
+        />
       )}
 
-      <main className="editor-container">
-        <CodeMirror
-          value={text}
-          height="100%"
-          theme={theme === 'dark' ? oneDark : 'light'}
-          onChange={(value) => setText(value)}
-          extensions={[
-            getLanguageExtension(),
-            ...(isTextWrapped ? [EditorView.lineWrapping] : []),
-          ]}
-          onCreateEditor={(view) => {
-            editorViewRef.current = view;
-          }}
-          basicSetup={{
-            lineNumbers: true,
-            highlightActiveLineGutter: true,
-            highlightActiveLine: true,
-            foldGutter: true,
-            dropCursor: true,
-            allowMultipleSelections: true,
-            indentOnInput: true,
-            bracketMatching: true,
-            closeBrackets: true,
-            autocompletion: true,
-            rectangularSelection: true,
-            crosshairCursor: true,
-            highlightSelectionMatches: true,
-            closeBracketsKeymap: true,
-            searchKeymap: true,
-            foldKeymap: true,
-            completionKeymap: true,
-            lintKeymap: true,
-          }}
-          className="codemirror-wrapper"
+      <div className="workspace">
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          notes={notes}
+          activeId={activeId}
+          onSelect={setActiveId}
+          onNew={newNote}
+          onRename={renameNote}
+          onDelete={deleteNote}
         />
-      </main>
-    </div >
+
+        <main className="editor-area">
+          <div className={`editor-split ${previewOpen ? 'split' : ''}`}>
+            <Editor
+              value={content}
+              language={effectiveLang}
+              theme={theme}
+              wrap={wrap}
+              fontSize={fontSize}
+              onChange={updateContent}
+              onCursor={handleCursor}
+              onCreateEditor={(view) => {
+                editorViewRef.current = view;
+              }}
+              onDropFile={(name, text) => newNote({ title: name, content: text })}
+            >
+              {content.length === 0 && <EmptyState />}
+            </Editor>
+            {previewOpen && isMarkdown && <MarkdownPreview content={content} />}
+          </div>
+        </main>
+      </div>
+
+      <StatusBar
+        saveStatus={saveStatus}
+        cursor={cursor}
+        words={words}
+        chars={chars}
+        langOverride={langOverride}
+        effectiveLang={effectiveLang}
+        onLangChange={(lang) => activeId && setNoteLang(activeId, lang)}
+        fontSize={fontSize}
+        onFontSize={changeFont}
+        isMarkdown={isMarkdown}
+        previewOpen={previewOpen}
+        onTogglePreview={() => setPreviewOpen((v) => !v)}
+      />
+
+      {showPalette && (
+        <CommandPalette commands={commands} onClose={() => setShowPalette(false)} />
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".txt,.md,.json,.js,.jsx,.ts,.tsx,.html,.css,.py,.go,text/*"
+        onChange={onFileChosen}
+        style={{ display: 'none' }}
+      />
+
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </div>
   );
 }
-
-export default App;
