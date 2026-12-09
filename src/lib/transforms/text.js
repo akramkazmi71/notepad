@@ -89,6 +89,17 @@ export function changeCase(text, mode) {
   }
 }
 
+export function shuffleLines(text) {
+  return mapLines(text, (lines) => {
+    const a = [...lines];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  });
+}
+
 export function countLines(text) {
   return text === '' ? 0 : text.replace(/\r?\n$/, '').split(/\r?\n/).length;
 }

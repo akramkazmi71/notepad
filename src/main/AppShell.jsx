@@ -8,6 +8,15 @@ import { APPS, getApp } from './appRegistry';
 import { effectiveLanguage } from '../lib/language';
 import { jsonFormat, jsonMinify, jsonSortKeys } from '../lib/format';
 import { buildShareUrl, decodeShare } from '../lib/share';
+import {
+  sortLines,
+  removeDuplicates,
+  removeEmptyLines,
+  trimLines,
+  reverseLines,
+  changeCase,
+  countLines,
+} from '../lib/transforms/text';
 import '../App.css';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -105,6 +114,50 @@ export default function AppShell() {
   const minify = useCallback(() => runTransform(jsonMinify, 'Minify'), [runTransform]);
   const sortKeys = useCallback(() => runTransform(jsonSortKeys, 'Sort keys'), [runTransform]);
 
+  // Apply a pure line transform to the editor's selection (or whole document)
+  // as a single undoable transaction, then toast a summary.
+  const applyEditorTransform = useCallback(
+    (fn, summarize) => {
+      const view = shell.editorViewRef.current;
+      if (!view) {
+        const after = fn(content);
+        shell.updateContent(after);
+        shell.showToast(summarize(content, after));
+        return;
+      }
+      const sel = view.state.selection.main;
+      const from = sel.empty ? 0 : sel.from;
+      const to = sel.empty ? view.state.doc.length : sel.to;
+      const before = view.state.doc.sliceString(from, to);
+      const after = fn(before);
+      view.dispatch({
+        changes: { from, to, insert: after },
+        selection: { anchor: from, head: from + after.length },
+      });
+      view.focus();
+      shell.showToast(summarize(before, after));
+    },
+    [shell, content]
+  );
+
+  const quickActions = useMemo(
+    () => [
+      { id: 'q:sortAsc', label: 'Sort A → Z', fn: (t) => sortLines(t, { direction: 'asc' }), sum: (i, o) => `Sorted ${countLines(o)} lines` },
+      { id: 'q:sortDesc', label: 'Sort Z → A', fn: (t) => sortLines(t, { direction: 'desc' }), sum: (i, o) => `Sorted ${countLines(o)} lines` },
+      { id: 'q:dedupe', label: 'Remove duplicates', fn: (t) => removeDuplicates(t), sum: (i, o) => `Removed ${countLines(i) - countLines(o)} duplicates` },
+      { id: 'q:empty', label: 'Remove empty lines', fn: removeEmptyLines, sum: (i, o) => `Removed ${countLines(i) - countLines(o)} empty lines` },
+      { id: 'q:trim', label: 'Trim lines', fn: trimLines, sum: (i, o) => `Trimmed ${countLines(o)} lines` },
+      { id: 'q:reverse', label: 'Reverse lines', fn: reverseLines, sum: (i, o) => `Reversed ${countLines(o)} lines` },
+      { id: 'q:upper', label: 'Change case: UPPERCASE', fn: (t) => changeCase(t, 'upper'), sum: () => 'Changed to UPPERCASE' },
+      { id: 'q:lower', label: 'Change case: lowercase', fn: (t) => changeCase(t, 'lower'), sum: () => 'Changed to lowercase' },
+      { id: 'q:title', label: 'Change case: Title Case', fn: (t) => changeCase(t, 'title'), sum: () => 'Changed to Title Case' },
+      { id: 'q:camel', label: 'Change case: camelCase', fn: (t) => changeCase(t, 'camel'), sum: () => 'Changed to camelCase' },
+      { id: 'q:snake', label: 'Change case: snake_case', fn: (t) => changeCase(t, 'snake'), sum: () => 'Changed to snake_case' },
+      { id: 'q:kebab', label: 'Change case: kebab-case', fn: (t) => changeCase(t, 'kebab'), sum: () => 'Changed to kebab-case' },
+    ],
+    []
+  );
+
   // ---- Command palette commands ----
   const commands = useMemo(() => {
     const appCommands = APPS.map((app) => ({
@@ -126,6 +179,11 @@ export default function AppShell() {
             { id: 'act:format', label: 'Format', run: format },
             { id: 'act:minify', label: 'Minify JSON', run: minify, disabled: !isJson },
             { id: 'act:sort', label: 'Sort JSON keys', run: sortKeys, disabled: !isJson },
+            ...quickActions.map((q) => ({
+              id: q.id,
+              label: q.label,
+              run: () => applyEditorTransform(q.fn, q.sum),
+            })),
           ]
         : [];
     const all = [
@@ -136,7 +194,7 @@ export default function AppShell() {
     ];
     // Record every run so the palette can surface recently-used items first.
     return all.map((c) => ({ ...c, run: () => { shell.pushRecent(c.id); c.run(); } }));
-  }, [route, shell, go, download, share, openFile, format, minify, sortKeys, isJson]);
+  }, [route, shell, go, download, share, openFile, format, minify, sortKeys, isJson, quickActions, applyEditorTransform]);
 
   // ---- Global keyboard shortcuts ----
   useEffect(() => {
