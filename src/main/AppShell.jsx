@@ -6,7 +6,8 @@ import { useShell } from './store';
 import { useHashRoute } from './useHashRoute';
 import { APPS, getApp } from './appRegistry';
 import { effectiveLanguage } from '../lib/language';
-import { jsonFormat, jsonMinify, jsonSortKeys } from '../lib/format';
+import { formatDocument, minifyDocument } from '../lib/formatters';
+import { jsonSortKeys } from '../lib/formatters/json';
 import { buildShareUrl, decodeShare } from '../lib/share';
 import {
   sortLines,
@@ -95,24 +96,44 @@ export default function AppShell() {
     e.target.value = '';
   }
 
-  const runTransform = useCallback(
-    (fn, label) => {
+  // Apply an async document transform (format/minify) to the editor's selection
+  // or whole document. Never mutates the text if the transform throws.
+  const applyAsync = useCallback(
+    async (fn, label) => {
+      const view = shell.editorViewRef.current;
+      const sel = view?.state.selection.main;
+      const useSel = view && sel && !sel.empty;
+      const from = useSel ? sel.from : 0;
+      const to = useSel ? sel.to : view ? view.state.doc.length : content.length;
+      const src = view ? view.state.doc.sliceString(from, to) : content;
       try {
-        shell.updateContent(fn(content));
+        const out = await fn(src);
+        if (view) {
+          view.dispatch({ changes: { from, to, insert: out }, selection: { anchor: from, head: from + out.length } });
+          view.focus();
+        } else {
+          shell.updateContent(out);
+        }
+        shell.showToast(`${label} done`);
       } catch (err) {
-        shell.showToast(`${label} failed: ${err?.message || 'invalid input'}`);
+        shell.showToast(`${label} failed: ${err?.message || 'invalid input'}${err?.line ? ` (line ${err.line})` : ''}`);
       }
     },
     [shell, content]
   );
 
-  const format = useCallback(() => {
-    if (isJson) runTransform(jsonFormat, 'Format');
-    else shell.showToast('No formatter for this language yet (Format app lands in Phase 3)');
-  }, [isJson, runTransform, shell]);
-
-  const minify = useCallback(() => runTransform(jsonMinify, 'Minify'), [runTransform]);
-  const sortKeys = useCallback(() => runTransform(jsonSortKeys, 'Sort keys'), [runTransform]);
+  const format = useCallback(
+    () => applyAsync((src) => formatDocument(effectiveLang, src, { indent: 2 }), 'Format'),
+    [applyAsync, effectiveLang]
+  );
+  const minify = useCallback(
+    () => applyAsync((src) => minifyDocument(effectiveLang, src), 'Minify'),
+    [applyAsync, effectiveLang]
+  );
+  const sortKeys = useCallback(
+    () => applyAsync(async (src) => jsonSortKeys(src), 'Sort keys'),
+    [applyAsync]
+  );
 
   // Apply a pure line transform to the editor's selection (or whole document)
   // as a single undoable transaction, then toast a summary.

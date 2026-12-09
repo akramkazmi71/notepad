@@ -1056,6 +1056,135 @@ kbd {
   font-size: 0.82rem;
 }
 
+.tool-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.detected-chip {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  padding: 0.15rem 0.45rem;
+  background-color: var(--bg-tertiary);
+  border-radius: var(--radius-sm);
+}
+
+.fixes-note {
+  padding: 0.5rem 0.8rem;
+  background-color: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+/* CodeMirror inside tool panes fills the pane body. */
+.tool-codemirror,
+.tool-codemirror .cm-editor {
+  height: 100%;
+  width: 100%;
+}
+
+.tool-codemirror .cm-scroller {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+/* JSON tree view */
+.json-tree {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+}
+
+.jt-search {
+  margin: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  background-color: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.jt-body {
+  flex: 1;
+  overflow: auto;
+  padding: 0.25rem 0.5rem 0.75rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.jt-row {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  white-space: nowrap;
+}
+
+.jt-match {
+  background-color: color-mix(in srgb, var(--accent-primary) 20%, transparent);
+  border-radius: 3px;
+}
+
+.jt-children {
+  padding-left: 1rem;
+  border-left: 1px solid var(--border-color);
+  margin-left: 0.35rem;
+}
+
+.jt-toggle,
+.jt-key {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  padding: 0;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+}
+
+.jt-key:hover {
+  color: var(--accent-primary);
+  text-decoration: underline;
+}
+
+.jt-leaf-indent {
+  width: 13px;
+  display: inline-block;
+}
+
+.jt-meta,
+.jt-colon {
+  color: var(--text-muted);
+}
+
+.jt-value.jt-string {
+  color: #7fb886;
+}
+
+.jt-value.jt-number {
+  color: #d19a66;
+}
+
+.jt-value.jt-boolean,
+.jt-value.jt-null {
+  color: #c586c0;
+}
+
+.jt-error {
+  padding: 1rem;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
 @media (max-width: 720px) {
   .two-pane {
     flex-direction: column;
