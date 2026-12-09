@@ -36,7 +36,9 @@ export default function DiffApp() {
 
   const bump = useCallback(() => setReset((r) => r + 1), []);
   const anyIgnore = opts.ignoreWhitespace || opts.ignoreCase || opts.ignoreEol;
-  const language = useMemo(() => detectLanguage(original || changed), [original, changed]);
+  // Detect from the Original side only so typing in Changed doesn't flip the
+  // language and tear down the merge view mid-edit.
+  const language = useMemo(() => detectLanguage(original), [original]);
   const size = useMemo(() => sizeInfo(original, changed), [original, changed]);
   const shouldShow = !size.large || computed;
 

@@ -8,6 +8,7 @@ import { APPS, getApp } from './appRegistry';
 import { effectiveLanguage } from '../lib/language';
 import { formatDocument, minifyDocument } from '../lib/formatters';
 import { jsonSortKeys } from '../lib/formatters/json';
+import { openSearchPanel } from '@codemirror/search';
 import { buildShareUrl, decodeShare } from '../lib/share';
 import { THEMES } from '../lib/themes/registry';
 import { pickTheme } from '../lib/themes/settings';
@@ -88,6 +89,14 @@ export default function AppShell() {
   }, [shell, content]);
 
   const openFile = useCallback(() => fileInputRef.current?.click(), []);
+
+  const openSearch = useCallback(() => {
+    const view = shell.editorViewRef.current;
+    if (view) {
+      openSearchPanel(view);
+      view.focus();
+    }
+  }, [shell]);
 
   function onFileChosen(e) {
     const file = e.target.files?.[0];
@@ -194,7 +203,7 @@ export default function AppShell() {
       route === 'editor'
         ? [
             { id: 'act:new', label: 'New note', shortcut: `${mod} N`, icon: FileText, run: () => shell.newNote() },
-            { id: 'act:find', label: 'Find & replace', shortcut: `${mod} F`, run: () => shell.setShowFind(true) },
+            { id: 'act:find', label: 'Find & replace', shortcut: `${mod} F`, run: openSearch },
             { id: 'act:download', label: 'Download', shortcut: `${mod} S`, run: download },
             { id: 'act:share', label: 'Copy share link', run: share },
             { id: 'act:open', label: 'Open file…', run: openFile },
@@ -223,7 +232,7 @@ export default function AppShell() {
     ];
     // Record every run so the palette can surface recently-used items first.
     return all.map((c) => ({ ...c, run: () => { shell.pushRecent(c.id); c.run(); } }));
-  }, [route, shell, go, download, share, openFile, format, minify, sortKeys, isJson, quickActions, applyEditorTransform]);
+  }, [route, shell, go, download, share, openFile, openSearch, format, minify, sortKeys, isJson, quickActions, applyEditorTransform]);
 
   // ---- Global keyboard shortcuts ----
   useEffect(() => {
@@ -249,7 +258,7 @@ export default function AppShell() {
       if (route !== 'editor') return;
       if (key === 'f') {
         e.preventDefault();
-        shell.setShowFind((v) => !v);
+        openSearch();
       } else if (key === 's') {
         e.preventDefault();
         download();
@@ -263,14 +272,14 @@ export default function AppShell() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [route, shell, download]);
+  }, [route, shell, download, openSearch]);
 
   const editorProps = {
     title: shell.activeNote?.title ?? 'Untitled',
     onRename: (t) => shell.activeId && shell.renameNote(shell.activeId, t),
     onToggleSidebar: () => shell.setSidebarCollapsed((v) => !v),
-    onToggleFind: () => shell.setShowFind((v) => !v),
-    findActive: shell.showFind,
+    onToggleFind: openSearch,
+    findActive: false,
     wrap: shell.wrap,
     onToggleWrap: () => shell.setWrap((v) => !v),
     onOpen: openFile,

@@ -1,7 +1,6 @@
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useEffect } from 'react';
 import Sidebar from '../../components/Sidebar';
 import StatusBar from '../../components/StatusBar';
-import FindReplace from '../../components/FindReplace';
 import Editor from '../../components/Editor';
 import EmptyState from '../../components/EmptyState';
 import MarkdownPreview from '../../components/MarkdownPreview';
@@ -38,8 +37,6 @@ export default function EditorApp() {
     fontSize,
     setFontSize,
     sidebarCollapsed,
-    showFind,
-    setShowFind,
     previewOpen,
     setPreviewOpen,
     cursor,
@@ -68,6 +65,15 @@ export default function EditorApp() {
     [setCursor, editorPosRef, editorViewRef]
   );
 
+  // Clear the shared view ref when the editor unmounts (on app switch) so tools
+  // route "Send to editor" through the persisted note instead of dispatching
+  // into a destroyed CodeMirror view.
+  useEffect(() => {
+    return () => {
+      editorViewRef.current = null;
+    };
+  }, [editorViewRef]);
+
   const handleCreateEditor = useCallback(
     (view) => {
       editorViewRef.current = view;
@@ -94,15 +100,6 @@ export default function EditorApp() {
 
   return (
     <div className="editor-app">
-      {showFind && (
-        <FindReplace
-          viewRef={editorViewRef}
-          text={content}
-          onChangeText={updateContent}
-          onClose={() => setShowFind(false)}
-        />
-      )}
-
       <div className="workspace">
         <Sidebar
           collapsed={sidebarCollapsed}

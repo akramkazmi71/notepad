@@ -95,8 +95,22 @@ async function sha(algo, text) {
 }
 
 export async function hashAll(text) {
-  const [sha1, sha256, sha512] = await Promise.all([sha('SHA-1', text), sha('SHA-256', text), sha('SHA-512', text)]);
-  return { md5: md5(text), sha1, sha256, sha512 };
+  // MD5 (js-md5) is synchronous and always available; each SHA is computed
+  // independently so one failure never hides the others.
+  const out = {};
+  try {
+    out.md5 = md5(text);
+  } catch {
+    out.md5 = 'unavailable';
+  }
+  for (const [key, algo] of [['sha1', 'SHA-1'], ['sha256', 'SHA-256'], ['sha512', 'SHA-512']]) {
+    try {
+      out[key] = await sha(algo, text);
+    } catch {
+      out[key] = 'unavailable (needs a secure context)';
+    }
+  }
+  return out;
 }
 
 // ---- UUID v4 ----

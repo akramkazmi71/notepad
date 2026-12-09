@@ -22,7 +22,7 @@ const BASIC_SETUP = {
   crosshairCursor: true,
   highlightSelectionMatches: true,
   closeBracketsKeymap: true,
-  searchKeymap: false,
+  searchKeymap: true,
   foldKeymap: true,
   completionKeymap: true,
   lintKeymap: true,
@@ -44,14 +44,14 @@ export default function Editor({
   children,
 }) {
   const extensions = useMemo(() => {
-    const exts = [languageExtension(language), cmTheme, ...appearanceExtensions(editorPrefs, fontSize)];
+    const exts = [languageExtension(language), ...appearanceExtensions(editorPrefs, fontSize)];
     if (wrap) exts.push(EditorView.lineWrapping);
     if (language === 'json') {
       exts.push(lintGutter());
       exts.push(linter(jsonParseLinter()));
     }
     return exts;
-  }, [language, wrap, fontSize, cmTheme, editorPrefs]);
+  }, [language, wrap, fontSize, editorPrefs]);
 
   function handleDrop(e) {
     const file = e.dataTransfer?.files?.[0];
@@ -67,6 +67,7 @@ export default function Editor({
       <CodeMirror
         value={value}
         height="100%"
+        theme={cmTheme}
         onChange={onChange}
         onUpdate={(vu) => {
           if (!onCursor) return;

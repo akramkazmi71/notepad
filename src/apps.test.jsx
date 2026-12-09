@@ -32,13 +32,14 @@ describe('tool apps', () => {
     expect(output.value).toBe('apple\nbanana');
   });
 
-  test('Convert app mounts with the conversion selector', async () => {
+  test('Convert app mounts with From/To selectors', async () => {
     window.location.hash = '#/convert';
     render(<App />);
 
     // (Conversion logic is covered by convert.test.js; this verifies the lazy
-    // app mounts with its controls.)
-    expect(await screen.findByRole('combobox', { name: /conversion/i })).toBeInTheDocument();
+    // app mounts with its From → To controls.)
+    expect(await screen.findByRole('combobox', { name: /from/i })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /^to$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /send to editor/i })).toBeInTheDocument();
   });
 

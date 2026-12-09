@@ -32,7 +32,7 @@ export default function CodeEditor({ value, onChange, language = 'plaintext', re
   const { cmTheme, fontSize } = useShell();
 
   const extensions = useMemo(() => {
-    const exts = [languageExtension(LANG_ALIAS[language] ?? language), cmTheme, EditorView.lineWrapping];
+    const exts = [languageExtension(LANG_ALIAS[language] ?? language), EditorView.lineWrapping];
     exts.push(EditorView.theme({ '&': { fontSize: `${fontSize ?? 14}px` } }));
     if (diagnostics) {
       exts.push(lintGutter());
@@ -50,12 +50,13 @@ export default function CodeEditor({ value, onChange, language = 'plaintext', re
       );
     }
     return exts;
-  }, [language, fontSize, diagnostics, cmTheme]);
+  }, [language, fontSize, diagnostics]);
 
   return (
     <CodeMirror
       value={value}
       height="100%"
+      theme={cmTheme}
       readOnly={readOnly}
       editable={!readOnly}
       onChange={onChange}

@@ -156,6 +156,77 @@ export function markdownToCsv(text, { delimiter = ',' } = {}) {
     .join('\n');
 }
 
+// ---- From/To routing via JSON as the pivot format ----
+export const FORMATS = [
+  { value: 'json', label: 'JSON' },
+  { value: 'yaml', label: 'YAML' },
+  { value: 'csv', label: 'CSV' },
+  { value: 'xml', label: 'XML' },
+  { value: 'md', label: 'Markdown table' },
+];
+
+export function detectFormat(text) {
+  const t = text.trim();
+  if (!t) return 'json';
+  if (t.startsWith('{') || t.startsWith('[')) {
+    try {
+      JSON.parse(t);
+      return 'json';
+    } catch {
+      /* not json */
+    }
+  }
+  if (t.startsWith('<')) return 'xml';
+  if (/^\s*\|.*\|/m.test(t) && /\|?\s*:?-{2,}:?\s*\|/.test(t)) return 'md';
+  if (/^[\w".'-]+\s*:\s/m.test(t) && !/,/.test(t.split('\n')[0])) return 'yaml';
+  if (/,/.test(t)) return 'csv';
+  return 'yaml';
+}
+
+function toJson(fmt, text, opts) {
+  switch (fmt) {
+    case 'json':
+      return JSON.stringify(JSON.parse(jsonCanonical(text)));
+    case 'yaml':
+      return yamlToJson(text, 0);
+    case 'csv':
+      return csvToJson(text, opts, 0);
+    case 'xml':
+      return xmlToJson(text, 0);
+    case 'md':
+      return csvToJson(markdownToCsv(text, opts), opts, 0);
+    default:
+      throw new FormatError(`Unknown source format: ${fmt}`);
+  }
+}
+
+function fromJson(fmt, jsonText, opts) {
+  switch (fmt) {
+    case 'json':
+      return JSON.stringify(JSON.parse(jsonText), null, 2);
+    case 'yaml':
+      return jsonToYaml(jsonText);
+    case 'csv':
+      return jsonToCsv(jsonText, opts);
+    case 'xml':
+      return jsonToXml(jsonText);
+    case 'md':
+      return csvToMarkdown(jsonToCsv(jsonText, opts), opts);
+    default:
+      throw new FormatError(`Unknown target format: ${fmt}`);
+  }
+}
+
+// Convert between any two formats, pivoting through JSON. `from` may be 'auto'.
+export function convertBetween(from, to, text, opts = {}) {
+  if (!text.trim()) return '';
+  const src = from === 'auto' ? detectFormat(text) : from;
+  if (src === to) {
+    return to === 'json' ? fromJson('json', toJson('json', text, opts), opts) : text;
+  }
+  return fromJson(to, toJson(src, text, opts), opts);
+}
+
 export const CONVERSIONS = [
   { id: 'json2yaml', label: 'JSON → YAML', run: (t) => jsonToYaml(t) },
   { id: 'yaml2json', label: 'YAML → JSON', run: (t) => yamlToJson(t) },

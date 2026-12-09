@@ -1071,6 +1071,10 @@ kbd {
   border-radius: var(--radius-sm);
 }
 
+.convert-arrow {
+  color: var(--text-muted);
+}
+
 .fixes-note {
   padding: 0.5rem 0.8rem;
   background-color: color-mix(in srgb, var(--accent-primary) 12%, transparent);

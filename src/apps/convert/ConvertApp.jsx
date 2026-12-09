@@ -1,12 +1,13 @@
 import { useState, useMemo } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { TwoPane, Pane } from '../../components/tool/TwoPane';
-import { OptionsBar, SelectField, CheckField } from '../../components/tool/OptionsBar';
+import { OptionsBar, Field, SelectField, CheckField } from '../../components/tool/OptionsBar';
 import { ErrorDisplay } from '../../components/tool/ErrorDisplay';
 import { CopyOutputButton, SendToEditorButton } from '../../components/tool/ToolActions';
 import CodeEditor from '../../components/tool/CodeEditor';
 import { useToolInput } from '../../hooks/useToolInput';
 import { usePersistedState } from '../../hooks/usePersistedState';
-import { CONVERSIONS } from '../../lib/convert';
+import { FORMATS, convertBetween, detectFormat } from '../../lib/convert';
 
 const DELIMS = [
   { value: ',', label: 'Comma' },
@@ -15,51 +16,56 @@ const DELIMS = [
   { value: '|', label: 'Pipe' },
 ];
 
-// Which language to highlight each side of a conversion with.
-const LANG_FOR = { json: 'json', yaml: 'yaml', csv: 'plaintext', xml: 'xml', md: 'markdown' };
-function sideLangs(id) {
-  const [from, to] = id.split('2');
-  return [LANG_FOR[from] ?? 'plaintext', LANG_FOR[to] ?? 'plaintext'];
-}
+const CM_LANG = { json: 'json', yaml: 'yaml', csv: 'plaintext', xml: 'xml', md: 'markdown' };
 
 export default function ConvertApp() {
   const [input, setInput] = useToolInput('');
-  const [conv, setConv] = usePersistedState('convKind', 'json2yaml');
-  const [opts, setOpts] = usePersistedState('convOptions', { delimiter: ',', header: true });
+  const [opts, setOpts] = usePersistedState('convOptions2', {
+    from: 'auto',
+    to: 'yaml',
+    delimiter: ',',
+    header: true,
+  });
+  const set = (k, v) => setOpts((o) => ({ ...o, [k]: v }));
+
+  // The format actually used as the source (resolves 'auto' against the input).
+  const detected = useMemo(() => (input.trim() ? detectFormat(input) : null), [input]);
+  const sourceFmt = opts.from === 'auto' ? detected : opts.from;
 
   const { output, error } = useMemo(() => {
-    const def = CONVERSIONS.find((c) => c.id === conv);
-    if (!def || !input.trim()) return { output: '', error: null };
+    if (!input.trim()) return { output: '', error: null };
     try {
-      return { output: def.run(input, opts), error: null };
+      return { output: convertBetween(opts.from, opts.to, input, opts), error: null };
     } catch (err) {
       return { output: '', error: { message: err.message, line: err.line, column: err.column } };
     }
-  }, [conv, input, opts]);
+  }, [input, opts]);
 
-  const [inLang, outLang] = sideLangs(conv);
-  const usesDelim = conv.includes('csv') || conv.includes('md');
-  const usesHeader = conv === 'json2csv' || conv === 'csv2json';
+  const usesCsv = sourceFmt === 'csv' || sourceFmt === 'md' || opts.to === 'csv' || opts.to === 'md';
+  const usesHeader = sourceFmt === 'csv' || opts.to === 'csv';
 
   return (
     <div className="tool-app">
       <OptionsBar>
         <SelectField
-          label="Conversion"
-          value={conv}
-          onChange={setConv}
-          options={CONVERSIONS.map((c) => ({ value: c.id, label: c.label }))}
+          label="From"
+          value={opts.from}
+          onChange={(v) => set('from', v)}
+          options={[{ value: 'auto', label: 'Auto-detect' }, ...FORMATS]}
         />
-        {usesDelim && (
+        {opts.from === 'auto' && detected && <span className="detected-chip">Detected: {detected.toUpperCase()}</span>}
+        <ArrowRight size={16} aria-hidden="true" className="convert-arrow" />
+        <SelectField label="To" value={opts.to} onChange={(v) => set('to', v)} options={FORMATS} />
+        {usesCsv && (
           <SelectField
             label="Delimiter"
             value={opts.delimiter}
-            onChange={(v) => setOpts((o) => ({ ...o, delimiter: v }))}
+            onChange={(v) => set('delimiter', v)}
             options={DELIMS}
           />
         )}
         {usesHeader && (
-          <CheckField label="Header row" checked={opts.header} onChange={(v) => setOpts((o) => ({ ...o, header: v }))} />
+          <CheckField label="Header row" checked={opts.header} onChange={(v) => set('header', v)} />
         )}
       </OptionsBar>
 
@@ -67,7 +73,12 @@ export default function ConvertApp() {
 
       <TwoPane>
         <Pane title="Input">
-          <CodeEditor value={input} onChange={setInput} language={inLang} ariaLabel="Convert input" />
+          <CodeEditor
+            value={input}
+            onChange={setInput}
+            language={CM_LANG[sourceFmt] ?? 'plaintext'}
+            ariaLabel="Convert input"
+          />
         </Pane>
         <Pane
           title="Output"
@@ -78,7 +89,7 @@ export default function ConvertApp() {
             </>
           }
         >
-          <CodeEditor value={output} language={outLang} readOnly ariaLabel="Convert output" />
+          <CodeEditor value={output} language={CM_LANG[opts.to] ?? 'plaintext'} readOnly ariaLabel="Convert output" />
         </Pane>
       </TwoPane>
     </div>

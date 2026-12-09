@@ -10,6 +10,8 @@ import {
   markdownToCsv,
   flatten,
   unflatten,
+  detectFormat,
+  convertBetween,
 } from './index';
 
 describe('JSON <-> YAML', () => {
@@ -59,6 +61,28 @@ describe('CSV <-> Markdown', () => {
 
   test('markdown table to csv (drops separator row)', () => {
     expect(markdownToCsv('| a | b |\n| --- | --- |\n| 1 | 2 |')).toBe('a,b\n1,2');
+  });
+});
+
+describe('from/to routing', () => {
+  test('detects the source format', () => {
+    expect(detectFormat('{"a":1}')).toBe('json');
+    expect(detectFormat('<a>1</a>')).toBe('xml');
+    expect(detectFormat('a: 1\nb: 2')).toBe('yaml');
+    expect(detectFormat('a,b\n1,2')).toBe('csv');
+    expect(detectFormat('| a | b |\n| --- | --- |\n| 1 | 2 |')).toBe('md');
+  });
+
+  test('auto-detect + convert JSON to YAML', () => {
+    expect(convertBetween('auto', 'yaml', '{"a":1}')).toContain('a: 1');
+  });
+
+  test('routes YAML to CSV through JSON', () => {
+    expect(convertBetween('yaml', 'csv', 'a: 1\nb: 2')).toBe('a,b\n1,2');
+  });
+
+  test('same format normalizes JSON', () => {
+    expect(convertBetween('json', 'json', '{"a":1}')).toBe('{\n  "a": 1\n}');
   });
 });
 
