@@ -31,4 +31,25 @@ describe('tool apps', () => {
     const output = screen.getByRole('textbox', { name: /output lines/i });
     expect(output.value).toBe('apple\nbanana');
   });
+
+  test('Convert app mounts with the conversion selector', async () => {
+    window.location.hash = '#/convert';
+    render(<App />);
+
+    // (Conversion logic is covered by convert.test.js; this verifies the lazy
+    // app mounts with its controls.)
+    expect(await screen.findByRole('combobox', { name: /conversion/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /send to editor/i })).toBeInTheDocument();
+  });
+
+  test('Encode base64 encodes input', async () => {
+    window.location.hash = '#/encode';
+    render(<App />);
+
+    const input = await screen.findByRole('textbox', { name: /encode input/i });
+    fireEvent.change(input, { target: { value: 'hello' } });
+
+    const output = screen.getByRole('textbox', { name: /encode output/i });
+    expect(output.value).toBe('aGVsbG8=');
+  });
 });
