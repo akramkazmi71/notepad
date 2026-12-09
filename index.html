@@ -2,14 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+    <link rel="mask-icon" href="/favicon.svg" color="#3b82f6" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
     <meta
       name="description"
-      content="Notepad web app with syntax highlighting, JSON formatting, find and replace, and text wrap toggle"
+      content="Textpad — a browser-based text editor with multiple notes, syntax highlighting, JSON tools, Markdown preview, find and replace, and shareable links"
     />
     <title>Textpad</title>
+    <script>
+      // Apply the saved theme's CSS variables before first paint (no flash).
+      try {
+        var boot = JSON.parse(localStorage.getItem('textpad.themeVars') || 'null');
+        if (boot && boot.vars) {
+          var root = document.documentElement;
+          for (var k in boot.vars) root.style.setProperty(k, boot.vars[k]);
+          root.setAttribute('data-theme', boot.base);
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
