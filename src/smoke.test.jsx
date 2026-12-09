@@ -45,4 +45,15 @@ describe('App smoke test', () => {
 
     expect(errorSpy).not.toHaveBeenCalled();
   });
+
+  test('hash route loads a lazy tool app with the editor bridge', async () => {
+    window.location.hash = '#/diff';
+    render(<App />);
+
+    // Lazy-loaded tool renders via Suspense, with Send to editor / Copy output.
+    expect(await screen.findByText(/full tool arrives in Phase 4/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /send to editor/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /copy output/i })).toBeInTheDocument();
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
 });
