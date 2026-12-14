@@ -24,8 +24,6 @@ offline-capable **PWA**.
 | `/#/data` | **Data** | Format (pretty-print/minify JSON, JS, CSS, HTML, YAML, SQL, XML) + convert JSON ⇄ YAML/CSV/XML/Markdown |
 | `/#/encode` | **Encode / Decode** | Base64, URL, HTML, JWT, timestamps, hashes, UUIDs + number-base & byte-size convert |
 | `/#/regex` | **Regex** | Live regex tester: flags, highlighted matches, capture groups, replace |
-| `/#/color` | **Color** | HEX ⇄ RGB ⇄ HSL, shades/tints, WCAG contrast checker |
-| `/#/cron` | **Cron** | Explain a cron expression in English + its next run times |
 | `/#/mock` | **Mock Data** | Generate fake JSON / CSV / SQL (names, emails, UUIDs, …) |
 | `/#/settings` | **Settings** | Backup & restore all data, storage usage, Jira base URL, shortcuts (gear icon) |
 
@@ -64,7 +62,7 @@ Vite dev proxy locally (see `vite.config.js`) and a Netlify rewrite in prod
 src/
   main/        app shell: routing, app registry (+ route aliases), shared store
   apps/        one folder per app (editor, tasks, calendar, time, diff, lines,
-               data, encode, regex, color, cron, mock, settings, timer,
+               data, encode, regex, mock, settings, timer,
                timezone, worldclock, base, …)
   components/  shared UI (header, app bar, command palette, theme picker,
                TaskDrawer, TabbedApp hub, flair/, tool/)
@@ -75,7 +73,7 @@ src/
     convert/     JSON/YAML/CSV/XML/Markdown conversions
     encode/      base64/url/html/jwt/timestamp/hash/uuid
     themes/      theme registry, CSS-variable tokens, CodeMirror theme builder
-    cron, color, numberBase, timezone, taskStatuses, taskReport, jira, backup
+    numberBase, timezone, taskStatuses, taskReport, jira, backup
                  — pure, unit-tested logic shared by the apps
 ```
 
