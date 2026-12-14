@@ -18,8 +18,16 @@ export function useHashRoute() {
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
 
-  const navigate = useCallback((id) => {
-    window.location.hash = id === 'editor' ? '/' : `/${id}`;
+  // navigate(id) pushes a history entry; navigate(id, { replace: true }) swaps
+  // the current one — used for alias redirects so Back isn't trapped on the
+  // old URL (which would just redirect forward again).
+  const navigate = useCallback((id, { replace = false } = {}) => {
+    const frag = id === 'editor' ? '/' : `/${id}`;
+    if (replace) {
+      window.location.replace(`#${frag}`);
+    } else {
+      window.location.hash = frag;
+    }
   }, []);
 
   return { route, navigate };
