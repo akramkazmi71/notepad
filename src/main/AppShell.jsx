@@ -36,7 +36,7 @@ export default function AppShell() {
   // existing bookmarks land on the current hub.
   useEffect(() => {
     const canonical = ROUTE_ALIASES[route];
-    if (canonical) navigate(canonical);
+    if (canonical) navigate(canonical, { replace: true });
   }, [route, navigate]);
 
   const activeApp = getApp(route);
