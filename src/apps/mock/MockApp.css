@@ -1,0 +1,260 @@
+/* Mock Data generator — all styles theme-aware via CSS custom properties. */
+
+.mock-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding-right: 0.25rem;
+}
+
+/* Panels */
+.mock-panel {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  box-shadow: var(--shadow-md);
+}
+
+.mock-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+.mock-panel-count {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.05rem 0.4rem;
+  letter-spacing: 0;
+}
+
+/* Inputs (shared look) */
+.mock-input {
+  height: 34px;
+  padding: 0 0.55rem;
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mock-input:hover {
+  border-color: var(--border-strong);
+}
+
+/* Field builder rows */
+.mock-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mock-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mock-field-name {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.mock-field-type {
+  flex: 0 0 150px;
+}
+
+.mock-range {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mock-range-empty {
+  /* keep delete button aligned when no min/max shown */
+  width: 170px;
+}
+
+.mock-num {
+  width: 72px;
+  text-align: right;
+}
+
+.mock-range-sep {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.mock-field-del {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.mock-field-del:hover {
+  color: var(--danger);
+  background-color: var(--bg-tertiary);
+}
+
+.mock-empty {
+  margin: 0;
+  padding: 1.1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.mock-add {
+  margin-top: 0.75rem;
+}
+
+/* Controls bar */
+.mock-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.mock-ctl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.mock-ctl-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mock-count {
+  width: 90px;
+}
+
+.mock-format {
+  width: 150px;
+}
+
+.mock-ctl-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: flex-end;
+}
+
+.mock-generate {
+  flex: 0 0 auto;
+}
+
+/* Output */
+.mock-output {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-height: 240px;
+}
+
+.mock-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mock-output-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.mock-output-lang {
+  margin-left: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.05rem 0.4rem;
+  letter-spacing: 0;
+}
+
+.mock-textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 220px;
+  resize: vertical;
+  padding: 0.75rem;
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+
+.mock-textarea:hover {
+  border-color: var(--border-strong);
+}
+
+/* Narrow screens */
+@media (max-width: 700px) {
+  .mock-field {
+    flex-wrap: wrap;
+  }
+
+  .mock-field-name {
+    flex: 1 1 100%;
+  }
+
+  .mock-field-type {
+    flex: 1 1 140px;
+  }
+
+  .mock-range-empty {
+    display: none;
+  }
+
+  .mock-ctl-actions {
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+
+  .mock-generate {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

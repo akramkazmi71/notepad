@@ -40,7 +40,7 @@ export default function Sidebar({
     <aside className="sidebar" aria-label="Notes">
       <div className="sidebar-header">
         <span className="sidebar-title">Notes</span>
-        <button type="button" className="icon-btn" aria-label="New note (Ctrl/Cmd+N)" title="New note (Ctrl/Cmd+N)" onClick={() => onNew()}>
+        <button type="button" className="icon-btn" aria-label="New note (Ctrl/Cmd+L)" title="New note (Ctrl/Cmd+L)" onClick={() => onNew()}>
           <Plus size={18} strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>

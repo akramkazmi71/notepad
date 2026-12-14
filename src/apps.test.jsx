@@ -8,7 +8,8 @@ describe('tool apps', () => {
   });
 
   test('List Converter turns a column into a comma list', async () => {
-    window.location.hash = '#/list';
+    // List Converter is the default tab of the merged "Lines" hub.
+    window.location.hash = '#/lines';
     render(<App />);
 
     const input = await screen.findByRole('textbox', { name: /list tool input/i });
@@ -19,8 +20,10 @@ describe('tool apps', () => {
   });
 
   test('Sort & Dedupe sorts and removes duplicates', async () => {
-    window.location.hash = '#/sort';
+    // Sort & Dedupe is the second tab of the "Lines" hub.
+    window.location.hash = '#/lines';
     render(<App />);
+    fireEvent.click(await screen.findByRole('tab', { name: /sort & dedupe/i }));
 
     const input = await screen.findByRole('textbox', { name: /input lines/i });
     fireEvent.change(input, { target: { value: 'banana\napple\nbanana' } });
@@ -33,8 +36,10 @@ describe('tool apps', () => {
   });
 
   test('Convert app mounts with From/To selectors', async () => {
-    window.location.hash = '#/convert';
+    // Convert is the second tab of the merged "Data" hub.
+    window.location.hash = '#/data';
     render(<App />);
+    fireEvent.click(await screen.findByRole('tab', { name: /^convert$/i }));
 
     // (Conversion logic is covered by convert.test.js; this verifies the lazy
     // app mounts with its From → To controls.)

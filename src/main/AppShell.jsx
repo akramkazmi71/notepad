@@ -2,13 +2,15 @@ import { Suspense, useMemo, useEffect, useRef, useCallback } from 'react';
 import { FileText } from 'lucide-react';
 import ShellHeader from '../components/ShellHeader';
 import CommandPalette from '../components/CommandPalette';
+import TaskDrawer from '../components/TaskDrawer';
 import { useShell } from './store';
 import { useHashRoute } from './useHashRoute';
-import { APPS, getApp } from './appRegistry';
+import { APPS, getApp, ROUTE_ALIASES } from './appRegistry';
 import { effectiveLanguage } from '../lib/language';
 import { formatDocument, minifyDocument } from '../lib/formatters';
 import { jsonSortKeys } from '../lib/formatters/json';
 import { buildShareUrl, decodeShare } from '../lib/share';
+import { storageInfo, lastBackup, downloadBackup } from '../lib/backup';
 import { THEMES } from '../lib/themes/registry';
 import { pickTheme } from '../lib/themes/settings';
 import {
@@ -30,6 +32,13 @@ export default function AppShell() {
   const { route, navigate } = useHashRoute();
   const paletteOpen = shell.paletteOpen;
 
+  // Redirect old/merged routes (#/timer → #/time, #/list → #/lines, …) so
+  // existing bookmarks land on the current hub.
+  useEffect(() => {
+    const canonical = ROUTE_ALIASES[route];
+    if (canonical) navigate(canonical);
+  }, [route, navigate]);
+
   const activeApp = getApp(route);
   const ActiveComponent = activeApp.component;
 
@@ -48,6 +57,25 @@ export default function AppShell() {
     if (shared) {
       shell.newNote({ title: shared.title, content: shared.content });
       history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Gentle once-per-session nudge to back up, if there's data and it's been a
+  // while (or never). Data lives only in this browser, so this guards against
+  // losing it to a cache clear.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('textpad.backupNudged')) return;
+      const { keyCount } = storageInfo();
+      const last = lastBackup();
+      const overdue = !last || Date.now() - last > 14 * 86400000;
+      if (keyCount >= 3 && overdue) {
+        sessionStorage.setItem('textpad.backupNudged', '1');
+        setTimeout(() => shell.showToast('Tip: back up your data in Settings (the gear icon)'), 1500);
+      }
+    } catch {
+      /* storage unavailable */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -196,7 +224,7 @@ export default function AppShell() {
     const editorCommands =
       route === 'editor'
         ? [
-            { id: 'act:new', label: 'New note', shortcut: `${mod} N`, icon: FileText, run: () => shell.newNote() },
+            { id: 'act:new', label: 'New note', shortcut: `${mod} L`, icon: FileText, run: () => shell.newNote() },
             { id: 'act:find', label: 'Find', shortcut: `${mod} F`, run: openSearch },
             { id: 'act:replace', label: 'Replace', shortcut: `${mod} H`, run: openReplace },
             { id: 'act:download', label: 'Download', shortcut: `${mod} S`, run: download },
@@ -221,6 +249,10 @@ export default function AppShell() {
     }));
     const all = [
       { id: 'act:sidebar', label: 'Toggle sidebar', shortcut: `${mod} B`, run: () => shell.setSidebarCollapsed((v) => !v) },
+      { id: 'act:tasks', label: 'Toggle tasks', shortcut: `${mod} J`, keywords: 'todo checklist task list', run: () => shell.setTasksOpen((v) => !v) },
+      { id: 'act:newtask', label: 'New task', keywords: 'add todo create', run: () => shell.setTasksOpen(true) },
+      { id: 'act:tasksPage', label: 'Open Tasks page', keywords: 'board status comments analysis', run: () => go('tasks') },
+      { id: 'act:backup', label: 'Back up data (download)', keywords: 'export save json settings', run: () => { const n = downloadBackup(); shell.showToast(`Backup downloaded (${n} item${n === 1 ? '' : 's'})`); } },
       ...editorCommands,
       ...appCommands,
       ...themeCommands,
@@ -250,6 +282,11 @@ export default function AppShell() {
         shell.setFontSize((f) => Math.max(10, f - 1));
         return;
       }
+      if (key === 'j') {
+        e.preventDefault();
+        shell.setTasksOpen((v) => !v);
+        return;
+      }
       if (route !== 'editor') return;
       if (key === 'f') {
         e.preventDefault();
@@ -263,7 +300,7 @@ export default function AppShell() {
       } else if (key === 'b') {
         e.preventDefault();
         shell.setSidebarCollapsed((v) => !v);
-      } else if (key === 'n') {
+      } else if (key === 'l') {
         e.preventDefault();
         shell.newNote();
       }
@@ -296,12 +333,21 @@ export default function AppShell() {
         onNavigate={go}
         editor={editorProps}
         onOpenPalette={() => shell.setPaletteOpen(true)}
+        onToggleTasks={() => shell.setTasksOpen((v) => !v)}
+        tasksOpen={shell.tasksOpen}
+        openTaskCount={shell.tasks.openCount}
       />
 
-      <div className="app-outlet">
-        <Suspense fallback={<div className="app-loading">Loading…</div>}>
-          <ActiveComponent />
-        </Suspense>
+      <div className="app-body">
+        <div className="app-outlet">
+          <Suspense fallback={<div className="app-loading">Loading…</div>}>
+            <ActiveComponent />
+          </Suspense>
+        </div>
+
+        {shell.tasksOpen && (
+          <TaskDrawer onClose={() => shell.setTasksOpen(false)} tasks={shell.tasks} />
+        )}
       </div>
 
       {paletteOpen && (

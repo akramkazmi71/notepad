@@ -4,7 +4,7 @@ const mod = isMac ? '⌘' : 'Ctrl';
 const SHORTCUTS = [
   { keys: `${mod} K`, desc: 'Command palette' },
   { keys: `${mod} F`, desc: 'Find & replace' },
-  { keys: `${mod} N`, desc: 'New note' },
+  { keys: `${mod} L`, desc: 'New note' },
   { keys: `${mod} S`, desc: 'Download' },
 ];
 

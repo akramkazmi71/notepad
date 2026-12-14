@@ -31,11 +31,11 @@ export function loadThemeSettings() {
   return { ...DEFAULT_THEME_SETTINGS };
 }
 
-// Picking a theme updates the slot for its base and, unless we're in System
-// mode, switches the mode to match.
+// Picking a theme updates the slot for its base AND switches the mode to that
+// base, so the chosen theme always applies immediately (even from System mode,
+// where an OS/theme mismatch would otherwise hide it). The light/dark slots are
+// still remembered, so switching back to System restores OS-driven auto-switch.
 export function pickTheme(settings, id) {
   const theme = getTheme(id);
-  const next = { ...settings, [theme.base]: id };
-  if (settings.mode !== 'system') next.mode = theme.base;
-  return next;
+  return { ...settings, [theme.base]: id, mode: theme.base };
 }
