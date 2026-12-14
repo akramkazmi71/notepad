@@ -95,6 +95,10 @@ export default function TasksApp() {
   const blankNew = { text: '', priority: 'normal', status: 'todo', dueDate: '', jira: '', description: '' };
   const [nt, setNt] = useState(blankNew);
 
+  // Weekly-update export modal. (Declared before the Escape effect below, which
+  // references exportOpen in its dependency array.)
+  const [exportOpen, setExportOpen] = useState(false);
+
   // Close either modal on Escape.
   useEffect(() => {
     if (!addOpen && !exportOpen) return undefined;
@@ -109,7 +113,6 @@ export default function TasksApp() {
   }, [addOpen, exportOpen]);
 
   // Weekly-update export.
-  const [exportOpen, setExportOpen] = useState(false);
   const [preset, setPreset] = useState('7');
   const [cFrom, setCFrom] = useState(() => isoDay(new Date(Date.now() - 7 * 86400000)));
   const [cTo, setCTo] = useState(() => isoDay(new Date()));
