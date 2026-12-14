@@ -1,0 +1,388 @@
+/* Regex Tester — all classes prefixed `rx-` to avoid collisions. */
+
+.rx-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-right: 0.25rem;
+}
+
+.rx-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.rx-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.rx-sub {
+  margin-top: 0.15rem;
+}
+
+.rx-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rx-muted {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Pattern input with /…/flags affordance */
+.rx-pattern-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0 0.6rem;
+}
+
+.rx-pattern-row:focus-within {
+  border-color: var(--accent-primary);
+}
+
+.rx-slash {
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 1rem;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.rx-pattern-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0.6rem 0;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.rx-pattern-input.rx-invalid {
+  color: var(--danger);
+}
+
+/* Flag chips */
+.rx-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.rx-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rx-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.rx-chip-active {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+}
+
+.rx-chip-flag {
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.rx-chip-label {
+  opacity: 0.85;
+}
+
+/* Inline error */
+.rx-error {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background-color: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  font-size: 0.82rem;
+}
+
+.rx-error svg {
+  flex-shrink: 0;
+}
+
+/* Match count badge */
+.rx-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background-color: var(--bg-tertiary);
+  color: var(--text-muted);
+}
+
+.rx-count-hit {
+  background-color: color-mix(in srgb, var(--success) 18%, transparent);
+  color: var(--success);
+}
+
+/* Text areas */
+.rx-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 0.6rem 0.7rem;
+  background-color: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rx-textarea:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.rx-output {
+  background-color: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+/* Highlighted preview */
+.rx-preview {
+  padding: 0.6rem 0.7rem;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-primary);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.rx-mark {
+  background-color: color-mix(in srgb, var(--accent-primary) 30%, transparent);
+  color: var(--text-primary);
+  border-radius: 3px;
+  padding: 0.05em 0.1em;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-primary) 55%, transparent);
+}
+
+.rx-mark-empty {
+  background-color: color-mix(in srgb, var(--danger) 30%, transparent);
+  box-shadow: 0 0 0 1px var(--danger);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Matches list */
+.rx-matches {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rx-match {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-secondary);
+  padding: 0.5rem 0.65rem;
+}
+
+.rx-match-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.rx-match-n {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+}
+
+.rx-match-val {
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  background-color: var(--bg-tertiary);
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm);
+  word-break: break-all;
+}
+
+.rx-match-idx {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.rx-groups {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0.45rem 0 0;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.rx-groups li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+
+.rx-group-key {
+  flex-shrink: 0;
+  min-width: 2.5rem;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.rx-groups code {
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+/* Replace input */
+.rx-replace-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+  background-color: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 0.9rem;
+}
+
+.rx-replace-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+/* Cheat sheet */
+.rx-cheat-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  padding: 0.2rem 0;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rx-cheat-toggle:hover {
+  color: var(--text-primary);
+}
+
+.rx-cheat {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-secondary);
+  box-shadow: var(--shadow-md);
+}
+
+.rx-cheat-group {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-primary);
+  margin-bottom: 0.4rem;
+}
+
+.rx-cheat-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.rx-cheat-col li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.rx-cheat-col code {
+  flex-shrink: 0;
+  min-width: 3.5rem;
+  font-family: ui-monospace, 'SF Mono', 'Menlo', 'Consolas', monospace;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  background-color: var(--bg-tertiary);
+  padding: 0.05rem 0.35rem;
+  border-radius: var(--radius-sm);
+}
+
+.rx-cheat-col span {
+  color: var(--text-secondary);
+}
+
+/* Narrow screens (~700px and below) */
+@media (max-width: 700px) {
+  .rx-chip-label {
+    display: none;
+  }
+  .rx-match-idx {
+    margin-left: 0;
+    width: 100%;
+  }
+}

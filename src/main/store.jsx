@@ -1,5 +1,6 @@
 import { createContext, useContext, useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { useNotes } from '../hooks/useNotes';
+import { useTasks } from '../hooks/useTasks';
 import { usePersistedState } from '../hooks/usePersistedState';
 import { load, save } from '../lib/storage';
 import { loadThemeSettings, resolveThemeId, prefersDark } from '../lib/themes/settings';
@@ -29,6 +30,8 @@ const MAX_RECENTS = 6;
 // - toast notifications and command-palette recents
 export function ShellProvider({ children }) {
   const notes = useNotes();
+  const tasks = useTasks();
+  const [tasksOpen, setTasksOpen] = usePersistedState('tasksOpen', false);
 
   const [themeSettings, setThemeSettings] = usePersistedState('themeSettings', loadThemeSettings());
   const [editorPrefs, setEditorPrefs] = usePersistedState('editorPrefs', DEFAULT_EDITOR_PREFS);
@@ -162,6 +165,9 @@ export function ShellProvider({ children }) {
     setFontSize,
     sidebarCollapsed,
     setSidebarCollapsed,
+    tasks,
+    tasksOpen,
+    setTasksOpen,
     showFind,
     setShowFind,
     findReplaceMode,

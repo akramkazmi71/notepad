@@ -1,0 +1,365 @@
+/* Color tool — all styles theme-aware via CSS custom properties. */
+
+.clr-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding-right: 0.25rem;
+}
+
+/* Shared panel shell */
+.clr-panel {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  box-shadow: var(--shadow-md);
+}
+
+.clr-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 0.85rem;
+}
+
+.clr-panel-hint {
+  margin-left: auto;
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+
+/* Fields / inputs */
+.clr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.clr-field-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.clr-input {
+  height: 34px;
+  padding: 0 0.55rem;
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+.clr-input:hover {
+  border-color: var(--border-strong);
+}
+
+.clr-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+}
+
+.clr-input-invalid,
+.clr-input-invalid:hover {
+  border-color: var(--danger);
+}
+
+.clr-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.clr-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.clr-hint-err {
+  color: var(--danger);
+}
+
+/* ------------------------------ Converter ------------------------------ */
+.clr-converter {
+  display: flex;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.clr-swatch-lg {
+  position: relative;
+  flex: 0 0 auto;
+  width: 120px;
+  min-height: 120px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+
+/* Native color input fills the swatch, invisibly, so the whole block is a
+   clickable picker. */
+.clr-swatch-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  background: none;
+}
+
+.clr-converter-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.clr-values {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.clr-value-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.clr-value-tag {
+  flex: 0 0 38px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.clr-value-code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.3rem 0.55rem;
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.clr-copy {
+  flex: 0 0 auto;
+}
+
+/* ---------------------------- Shades / tints --------------------------- */
+.clr-shades {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.clr-shade {
+  flex: 1 1 60px;
+  min-width: 52px;
+  height: 64px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.clr-shade:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.clr-shade-current {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+.clr-shade-label {
+  width: 100%;
+  text-align: center;
+  font-size: 0.6rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 2px 0;
+  color: #fff;
+  background-color: rgba(0, 0, 0, 0.45);
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+.clr-shade:hover .clr-shade-label,
+.clr-shade:focus-visible .clr-shade-label {
+  opacity: 1;
+}
+
+/* --------------------------- Contrast checker -------------------------- */
+.clr-contrast {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.clr-contrast-fields {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.clr-contrast-fields .clr-field {
+  flex: 1 1 220px;
+}
+
+.clr-field-combo {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.clr-combo-swatch {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 34px;
+  padding: 2px;
+  background-color: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.clr-combo-swatch:hover {
+  border-color: var(--border-strong);
+}
+
+.clr-preview {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 90px;
+  justify-content: center;
+}
+
+.clr-preview-big {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.clr-preview-small {
+  font-size: 0.9rem;
+}
+
+.clr-ratio {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.clr-ratio-num {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.clr-ratio-cap {
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.clr-badges {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.clr-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+}
+
+.clr-badge-note {
+  font-weight: 400;
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+
+.clr-badge-x {
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.clr-badge-pass {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background-color: color-mix(in srgb, var(--success) 14%, transparent);
+}
+
+.clr-badge-fail {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background-color: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+/* ------------------------------ Responsive ----------------------------- */
+@media (max-width: 640px) {
+  .clr-converter {
+    flex-direction: column;
+  }
+
+  .clr-swatch-lg {
+    width: 100%;
+    min-height: 88px;
+  }
+
+  .clr-contrast-fields .clr-field {
+    flex: 1 1 100%;
+  }
+}

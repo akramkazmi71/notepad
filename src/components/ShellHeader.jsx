@@ -10,19 +10,31 @@ import {
   Minimize2,
   ArrowDownAZ,
   Command,
+  ListTodo,
+  Settings,
 } from 'lucide-react';
 import Logo from './Logo';
 import IconButton from './IconButton';
 import EditableTitle from './EditableTitle';
 import Menu from './Menu';
-import AppSwitcher from './AppSwitcher';
+import AppTabs from './AppTabs';
 import ThemePicker from './ThemePicker';
+import { ThemeFlair } from './flair';
 
-// The single top bar for the whole suite. Left: sidebar toggle (editor only),
-// logo, app switcher, and the editable document title (editor only). Right:
-// app-specific controls (editor keeps find/wrap/open/share/download/Tools),
-// then the always-present theme toggle and command-palette button.
-export default function ShellHeader({ route, onNavigate, editor, onOpenPalette }) {
+// Two bars for the suite. The top bar is navigation + always-present controls:
+// logo, the inline app bar, and the tasks / theme / command buttons. On the
+// editor a second toolbar row holds the editor-only tools (sidebar toggle +
+// document title on the left; find/wrap + Tools/open/share/download on the
+// right), so the top bar never gets crowded.
+export default function ShellHeader({
+  route,
+  onNavigate,
+  editor,
+  onOpenPalette,
+  onToggleTasks,
+  tasksOpen,
+  openTaskCount = 0,
+}) {
   const isEditor = route === 'editor';
 
   const toolsItems = [
@@ -32,28 +44,49 @@ export default function ShellHeader({ route, onNavigate, editor, onOpenPalette }
   ];
 
   return (
-    <header className="app-header">
-      <div className="header-left">
-        {isEditor && (
-          <IconButton
-            icon={PanelLeft}
-            label="Toggle sidebar (Ctrl/Cmd+B)"
-            onClick={editor.onToggleSidebar}
-          />
-        )}
-        <Logo />
-        <AppSwitcher currentId={route} onPick={onNavigate} />
-        {isEditor && (
-          <>
-            <span className="header-divider" aria-hidden="true" />
-            <EditableTitle value={editor.title} onChange={editor.onRename} />
-          </>
-        )}
-      </div>
+    <>
+      <header className="app-header">
+        <ThemeFlair />
+        <div className="header-left">
+          <Logo />
+          <AppTabs currentId={route} onPick={onNavigate} />
+        </div>
 
-      <div className="header-right">
-        {isEditor && (
-          <>
+        <div className="header-right">
+          <button
+            type="button"
+            className={`icon-btn task-toggle ${tasksOpen ? 'active' : ''}`.trim()}
+            onClick={onToggleTasks}
+            aria-label="Toggle tasks (Ctrl/Cmd+J)"
+            title="Toggle tasks (Ctrl/Cmd+J)"
+            aria-pressed={tasksOpen}
+          >
+            <ListTodo size={18} strokeWidth={1.75} aria-hidden="true" />
+            {openTaskCount > 0 && <span className="task-badge">{openTaskCount}</span>}
+          </button>
+          <ThemePicker />
+          <IconButton icon={Command} label="Command palette (Ctrl/Cmd+K)" onClick={onOpenPalette} />
+          <IconButton
+            icon={Settings}
+            label="Settings"
+            onClick={() => onNavigate('settings')}
+            active={route === 'settings'}
+          />
+        </div>
+      </header>
+
+      {isEditor && (
+        <div className="editor-bar">
+          <div className="editor-bar-left">
+            <IconButton
+              icon={PanelLeft}
+              label="Toggle sidebar (Ctrl/Cmd+B)"
+              onClick={editor.onToggleSidebar}
+            />
+            <EditableTitle value={editor.title} onChange={editor.onRename} />
+          </div>
+
+          <div className="editor-bar-right">
             <div className="control-group" role="group" aria-label="View controls">
               <IconButton
                 icon={Search}
@@ -79,13 +112,9 @@ export default function ShellHeader({ route, onNavigate, editor, onOpenPalette }
                 <span>Download</span>
               </button>
             </div>
-          </>
-        )}
-
-        <span className="header-divider" aria-hidden="true" />
-        <ThemePicker />
-        <IconButton icon={Command} label="Command palette (Ctrl/Cmd+K)" onClick={onOpenPalette} />
-      </div>
-    </header>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

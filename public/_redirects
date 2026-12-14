@@ -1,0 +1,3 @@
+# Same-origin proxy to Google's free public "Holidays in India" ICS calendar
+# (it has no CORS header, so the browser can't fetch it cross-origin directly).
+/api/in-holidays  https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics  200

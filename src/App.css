@@ -9,10 +9,19 @@
   color: var(--text-primary);
 }
 
-/* Routed app outlet fills the space under the shared header. */
+/* Body row under the header: the routed outlet plus the docked tasks panel. */
+.app-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Routed app outlet fills the space beside the (optional) tasks panel. */
 .app-outlet {
   flex: 1;
   display: flex;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -76,6 +85,147 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* Let the app bar take the middle space and scroll; keep right controls fixed. */
+.header-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.header-right {
+  flex-shrink: 0;
+}
+
+/* Inline app bar (replaces the app-switcher dropdown). Overflow scrolls with no
+   visible scrollbar; ‹ › arrows appear only when there's more off-screen. */
+.app-tabs-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.app-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scroll-padding: 0 8px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.app-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.app-tabs-arrow {
+  flex-shrink: 0;
+  width: 22px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.app-tabs-arrow:hover {
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+/* Keep the slot so tabs don't shift when an arrow toggles. */
+.app-tabs-arrow-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.app-tab {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 32px;
+  padding: 0 0.55rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.app-tab:hover {
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.app-tab.active {
+  background-color: var(--bg-tertiary);
+  color: var(--accent-primary);
+  border-color: var(--border-color);
+  font-weight: 600;
+}
+
+.app-tab svg {
+  flex-shrink: 0;
+}
+
+/* Compact header: only the active tab shows its name; the rest are icon-only
+   (name on hover via the tooltip). Keeps every app visible without scrolling. */
+.app-tab:not(.active) .app-tab-name {
+  display: none;
+}
+
+.app-tab:not(.active) {
+  padding: 0 0.45rem;
+}
+
+/* Second toolbar row, shown only on the editor: tools live here instead of the
+   main header so the top bar stays uncluttered. */
+.editor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 1rem;
+  background-color: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.editor-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.editor-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* The document title has room on its own row now. */
+.editor-bar .doc-title {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .header-divider {
@@ -1647,4 +1797,394 @@ kbd {
   box-shadow: var(--shadow-md);
   color: var(--text-primary);
   font-size: 0.85rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Task drawer                                                         */
+/* ------------------------------------------------------------------ */
+
+/* Header toggle: the open-task count badge sits on the icon's corner. */
+.task-toggle {
+  position: relative;
+}
+
+.task-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background-color: var(--accent-primary);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Docked right-side panel (like the notes sidebar): it holds layout space and
+   resizes the content beside it, rather than overlaying it. Width is set inline
+   and clamped; the left edge is a drag handle. */
+.task-drawer {
+  position: relative;
+  flex-shrink: 0;
+  width: 320px;
+  max-width: 90vw;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.task-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.6rem 0.6rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+/* Add row: priority flag, text input, add button. */
+.task-add {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.task-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.task-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Priority flag button, reused in the add row and on each task. The flag
+   fills with a priority colour; "low" stays a muted outline. */
+.task-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.task-flag:hover {
+  background-color: var(--bg-tertiary);
+}
+
+.task-flag.prio-high {
+  color: var(--danger);
+}
+
+.task-flag.prio-normal {
+  color: var(--accent-primary);
+}
+
+.task-flag.prio-low {
+  color: var(--text-muted);
+}
+
+.task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.task-item {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-sm);
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.1rem;
+  border-radius: var(--radius-sm);
+}
+
+.task-row:hover {
+  background-color: var(--bg-tertiary);
+}
+
+/* Chevron that expands/collapses a task's subtasks. */
+.task-expand {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.task-expand:hover {
+  color: var(--text-primary);
+}
+
+/* "2/3" subtask progress badge. */
+.task-subcount {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+}
+
+.task-check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.task-check input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--accent-primary);
+}
+
+.task-text {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.task-item.done .task-text {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* Trash button hidden until row hover/focus to keep the list calm. */
+.task-del {
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.task-row:hover .task-del,
+.task-del:focus-visible {
+  opacity: 1;
+}
+
+/* ---- Subtasks (nested checklist under a task) ---- */
+.task-subs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.1rem 0 0.35rem 1.65rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--border-color);
+}
+
+.task-sublist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.task-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: var(--radius-sm);
+  padding: 0.1rem 0.1rem 0.1rem 0.15rem;
+}
+
+.task-sub:hover {
+  background-color: var(--bg-tertiary);
+}
+
+.task-sub-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.task-sub-check input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  cursor: pointer;
+  accent-color: var(--accent-primary);
+}
+
+.task-sub-text {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  word-break: break-word;
+  line-height: 1.3;
+}
+
+.task-sub.done .task-sub-text {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.task-sub-del {
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.task-sub:hover .task-sub-del,
+.task-sub-del:focus-visible {
+  opacity: 1;
+}
+
+.task-sub-add {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.task-sub-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.78rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+}
+
+.task-sub-input::placeholder {
+  color: var(--text-muted);
+}
+
+.task-empty {
+  padding: 1.5rem 0.75rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.task-drawer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-top: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.task-count {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 420px) {
+  .task-del {
+    opacity: 1;
+  }
+}
+
+/* Drag handle on the drawer's left edge to resize its width. */
+.task-resizer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 1;
+  touch-action: none;
+}
+
+.task-resizer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 100%;
+  background-color: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.task-resizer:hover::before,
+.task-drawer.resizing .task-resizer::before,
+.task-resizer:focus-visible::before {
+  background-color: var(--accent-primary);
+}
+
+.task-resizer:focus-visible {
+  outline: none;
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Character-theme flair lane (rendered inside the header, behind the  */
+/* controls, clipped to the header box)                                */
+/* ------------------------------------------------------------------ */
+.app-header {
+  position: relative;
+}
+
+/* Keep the real controls above the flair and fully readable. */
+.app-header > .header-left,
+.app-header > .header-right {
+  position: relative;
+  z-index: 1;
+}
+
+.flair-lane {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.task-drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
 }

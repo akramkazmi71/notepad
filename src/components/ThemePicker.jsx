@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Palette, Check } from 'lucide-react';
 import { useShell } from '../main/store';
-import { THEMES, DARK_THEMES, LIGHT_THEMES } from '../lib/themes/registry';
+import { THEMES, DARK_THEMES, LIGHT_THEMES, CHARACTER_THEMES } from '../lib/themes/registry';
 import { pickTheme } from '../lib/themes/settings';
 import { applyTheme } from '../lib/themes/apply';
 import { FONT_FAMILIES } from '../lib/editorAppearance';
@@ -29,7 +29,21 @@ export default function ThemePicker() {
   const shell = useShell();
   const { themeSettings, setThemeSettings, activeThemeId, editorPrefs, setEditorPrefs } = shell;
   const [open, setOpen] = useState(false);
+  const [themeTab, setThemeTab] = useState('standard');
   const ref = useRef(null);
+  const currentRef = useRef(null);
+
+  const activeIsCharacter = CHARACTER_THEMES.some((t) => t.id === activeThemeId);
+
+  // When the popover opens, show the tab the active theme lives in.
+  useEffect(() => {
+    if (open) setThemeTab(activeIsCharacter ? 'characters' : 'standard');
+  }, [open, activeIsCharacter]);
+
+  // Scroll the selected theme into view whenever the list that shows it appears.
+  useEffect(() => {
+    if (open) currentRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, themeTab]);
 
   // Revert any live preview to the committed theme.
   const revert = () => applyTheme(activeThemeId);
@@ -68,6 +82,7 @@ export default function ThemePicker() {
     return (
       <button
         type="button"
+        ref={current ? currentRef : undefined}
         className={`theme-option ${current ? 'current' : ''}`}
         onMouseEnter={() => applyTheme(theme.id)}
         onFocus={() => applyTheme(theme.id)}
@@ -115,19 +130,49 @@ export default function ThemePicker() {
               ))}
             </div>
             {themeSettings.mode === 'system' && (
-              <p className="tp-hint">System follows your OS. Pick a preferred light and dark theme below.</p>
+              <p className="tp-hint">System follows your OS light/dark. Choosing a theme below switches to it; your last light and dark picks are remembered.</p>
             )}
           </div>
 
+          <div className="tp-section">
+            <div className="seg-group">
+              <button
+                type="button"
+                className={`seg ${themeTab === 'standard' ? 'active' : ''}`}
+                onClick={() => setThemeTab('standard')}
+              >
+                Standard
+              </button>
+              <button
+                type="button"
+                className={`seg ${themeTab === 'characters' ? 'active' : ''}`}
+                onClick={() => setThemeTab('characters')}
+              >
+                Characters
+              </button>
+            </div>
+          </div>
+
           <div className="tp-section tp-scroll">
-            <div className="tp-heading">Dark</div>
-            {DARK_THEMES.map((t) => (
-              <ThemeButton key={t.id} theme={t} />
-            ))}
-            <div className="tp-heading">Light</div>
-            {LIGHT_THEMES.map((t) => (
-              <ThemeButton key={t.id} theme={t} />
-            ))}
+            {themeTab === 'standard' ? (
+              <>
+                <div className="tp-heading">Dark</div>
+                {DARK_THEMES.map((t) => (
+                  <ThemeButton key={t.id} theme={t} />
+                ))}
+                <div className="tp-heading">Light</div>
+                {LIGHT_THEMES.map((t) => (
+                  <ThemeButton key={t.id} theme={t} />
+                ))}
+              </>
+            ) : (
+              <>
+                <p className="tp-hint">Super-hero &amp; villain themes — each adds animated header flair.</p>
+                {CHARACTER_THEMES.map((t) => (
+                  <ThemeButton key={t.id} theme={t} />
+                ))}
+              </>
+            )}
           </div>
 
           <div className="tp-section">
