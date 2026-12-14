@@ -182,9 +182,11 @@ export default function TaskDrawer({ onClose, tasks }) {
     [setWidth]
   );
 
-  // Focus the input on mount; close on Escape.
+  // Close on Escape. Note: we deliberately do NOT steal focus when the drawer
+  // opens — it's a docked side panel, so the editor keeps the cursor and you can
+  // still select/copy text from it while the panel is open. Click the input to
+  // add a task.
   useEffect(() => {
-    inputRef.current?.focus();
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
     };
