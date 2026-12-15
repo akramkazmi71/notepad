@@ -40,6 +40,7 @@ export default function SettingsApp() {
   const [msg, setMsg] = useState(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [jiraBase, setJiraBase] = usePersistedState('jiraBaseUrl', '');
+  const [jiraTicketPath, setJiraTicketPath] = usePersistedState('jiraTicketPath', 'browse/{ticket}');
 
   function doExport() {
     const n = downloadBackup();
@@ -132,9 +133,9 @@ export default function SettingsApp() {
               <Ticket size={18} aria-hidden="true" /> Jira
             </h2>
             <p className="set-p">
-              Set your Jira site URL so a ticket key on a task (like <strong>PROJ-123</strong>) becomes a
-              clickable link. On each task in the Tasks page you then just enter the key (or paste a full
-              ticket URL).
+              Set the site URL and ticket route so an ID like <strong>PROJ-123</strong> becomes a clickable
+              link. Use <strong>{'{ticket}'}</strong> where the ID belongs. You can also paste a full ticket URL
+              on a task.
             </p>
             <input
               type="url"
@@ -143,6 +144,14 @@ export default function SettingsApp() {
               value={jiraBase}
               onChange={(e) => setJiraBase(e.target.value)}
               aria-label="Jira base URL"
+            />
+            <input
+              type="text"
+              className="set-input"
+              placeholder="browse/{ticket}"
+              value={jiraTicketPath}
+              onChange={(e) => setJiraTicketPath(e.target.value)}
+              aria-label="Jira ticket route pattern"
             />
           </section>
 

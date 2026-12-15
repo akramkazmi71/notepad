@@ -123,3 +123,7 @@
   outline: none;
   border-color: var(--accent-primary);
 }
+
+.set-input + .set-input {
+  margin-top: 0.5rem;
+}

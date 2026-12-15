@@ -22,7 +22,7 @@ export function tasksInRange(tasks, from, to) {
   });
 }
 
-export function buildWeeklyReport(tasks, { from, to, jiraBase, now = Date.now() }) {
+export function buildWeeklyReport(tasks, { from, to, jiraBase, jiraTicketPath, now = Date.now() }) {
   const included = tasksInRange(tasks, from, to);
   const out = [];
   out.push(`# Weekly Update — ${fmtDay(from)}–${fmtDayYear(to)}`);
@@ -58,7 +58,7 @@ export function buildWeeklyReport(tasks, { from, to, jiraBase, now = Date.now() 
     out.push(`### ${s.label}`);
     for (const t of group) {
       const bits = [];
-      const url = jiraUrl(t.jira, jiraBase);
+      const url = jiraUrl(t.jira, jiraBase, jiraTicketPath);
       if (t.jira) bits.push(url ? `[${jiraLabel(t.jira)}](${url})` : jiraLabel(t.jira));
       bits.push(`priority: ${t.priority}`);
       if (t.dueDate) bits.push(`due ${t.dueDate}`);

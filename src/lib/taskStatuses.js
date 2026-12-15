@@ -3,7 +3,7 @@
 export const STATUSES = [
   { id: 'backlog', label: 'Backlog', color: '#8a94a6' },
   { id: 'todo', label: 'To Do', color: '#6b7280' },
-  { id: 'in_dev', label: 'Under Development', color: '#4f93f7' },
+  { id: 'in_dev', label: 'In Progress', color: '#4f93f7' },
   { id: 'analysis', label: 'Analysis Provided', color: '#38bdf8' },
   { id: 'dependency', label: 'Dependency (other teams)', color: '#f59e0b' },
   { id: 'qa', label: 'Under QA', color: '#a78bfa' },

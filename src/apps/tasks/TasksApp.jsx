@@ -84,6 +84,7 @@ export default function TasksApp() {
   } = t;
 
   const [jiraBase] = usePersistedState('jiraBaseUrl', '');
+  const [jiraTicketPath] = usePersistedState('jiraTicketPath', 'browse/{ticket}');
   const [selectedId, setSelectedId] = useState(null);
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -133,8 +134,8 @@ export default function TasksApp() {
   }, [preset, cFrom, cTo]);
 
   const report = useMemo(
-    () => buildWeeklyReport(tasks, { ...range, jiraBase }),
-    [tasks, range, jiraBase]
+    () => buildWeeklyReport(tasks, { ...range, jiraBase, jiraTicketPath }),
+    [tasks, range, jiraBase, jiraTicketPath]
   );
 
   function copyReport() {
@@ -445,10 +446,10 @@ export default function TasksApp() {
                       onChange={(e) => setJira(selected.id, e.target.value)}
                       aria-label="Jira ticket key or URL"
                     />
-                    {jiraUrl(selected.jira, jiraBase) ? (
+                    {jiraUrl(selected.jira, jiraBase, jiraTicketPath) ? (
                       <a
                         className="btn btn-secondary btn-sm tk-jira-open"
-                        href={jiraUrl(selected.jira, jiraBase)}
+                        href={jiraUrl(selected.jira, jiraBase, jiraTicketPath)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

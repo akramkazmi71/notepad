@@ -11,7 +11,7 @@ describe('taskStatuses', () => {
   });
 
   it('statusMeta resolves known ids and falls back to the default', () => {
-    expect(statusMeta('in_dev').label).toBe('Under Development');
+    expect(statusMeta('in_dev').label).toBe('In Progress');
     expect(statusMeta('nope').id).toBe(DEFAULT_STATUS);
   });
 

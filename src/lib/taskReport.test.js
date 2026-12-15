@@ -54,7 +54,7 @@ describe('taskReport', () => {
     ];
     const md = buildWeeklyReport(tasks, { from: FROM, to: NOW, jiraBase: 'https://t.atlassian.net', now: NOW });
     expect(md).toContain('# Weekly Update');
-    expect(md).toContain('### Under Development');
+    expect(md).toContain('### In Progress');
     expect(md).toContain('**Export feature**');
     expect(md).toContain('[PROJ-1](https://t.atlassian.net/browse/PROJ-1)');
     expect(md).toContain('recent note');
