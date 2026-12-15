@@ -12,6 +12,9 @@ import {
   Download,
   Copy,
   X,
+  ArrowUp,
+  ArrowDown,
+  GripVertical,
 } from 'lucide-react';
 import { useShell } from '../../main/store';
 import { usePersistedState } from '../../hooks/usePersistedState';
@@ -21,6 +24,7 @@ import { buildWeeklyReport } from '../../lib/taskReport';
 import './TasksApp.css';
 
 const RANGE_OPTIONS = [
+  { id: 'day', label: 'Daily' },
   { id: '7', label: 'Last 7 days' },
   { id: '14', label: 'Last 14 days' },
   { id: '30', label: 'Last 30 days' },
@@ -63,12 +67,20 @@ function StatusBadge({ status }) {
   );
 }
 
+function sameTaskGroup(a, b, groupBy) {
+  return groupBy === 'priority'
+    ? a.priority === b.priority && a.done === b.done
+    : taskStatus(a) === taskStatus(b);
+}
+
 export default function TasksApp() {
   const t = useShell().tasks;
   const {
     tasks,
     addTask,
     removeTask,
+    moveTask,
+    reorderTask,
     toggleTask,
     cyclePriority,
     setText,
@@ -86,6 +98,9 @@ export default function TasksApp() {
   const [jiraBase] = usePersistedState('jiraBaseUrl', '');
   const [jiraTicketPath] = usePersistedState('jiraTicketPath', 'browse/{ticket}');
   const [selectedId, setSelectedId] = useState(null);
+  const [draggedTaskId, setDraggedTaskId] = useState(null);
+  const [dropTarget, setDropTarget] = useState(null);
+  const [orderBy, setOrderBy] = useState('priority');
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [comment, setComment] = useState('');
@@ -114,13 +129,20 @@ export default function TasksApp() {
   }, [addOpen, exportOpen]);
 
   // Weekly-update export.
-  const [preset, setPreset] = useState('7');
+  const [preset, setPreset] = useState('day');
   const [cFrom, setCFrom] = useState(() => isoDay(new Date(Date.now() - 7 * 86400000)));
   const [cTo, setCTo] = useState(() => isoDay(new Date()));
+  const [dailyDate, setDailyDate] = useState(() => todayStr());
   const [copied, setCopied] = useState(false);
 
   const range = useMemo(() => {
     const now = Date.now();
+    if (preset === 'day') {
+      const selected = dailyDate ? new Date(`${dailyDate}T00:00:00`) : new Date();
+      const from = selected.getTime();
+      const to = new Date(selected.getFullYear(), selected.getMonth(), selected.getDate() + 1).getTime() - 1;
+      return { from, to };
+    }
     if (preset === 'custom') {
       const from = cFrom ? new Date(`${cFrom}T00:00:00`).getTime() : 0;
       const to = cTo ? new Date(`${cTo}T23:59:59`).getTime() : now;
@@ -131,11 +153,16 @@ export default function TasksApp() {
       return { from: new Date(d.getFullYear(), d.getMonth(), 1).getTime(), to: now };
     }
     return { from: now - Number(preset) * 86400000, to: now };
-  }, [preset, cFrom, cTo]);
+  }, [preset, cFrom, cTo, dailyDate]);
 
   const report = useMemo(
-    () => buildWeeklyReport(tasks, { ...range, jiraBase, jiraTicketPath }),
-    [tasks, range, jiraBase, jiraTicketPath]
+    () => buildWeeklyReport(tasks, {
+      ...range,
+      jiraBase,
+      jiraTicketPath,
+      title: preset === 'day' ? 'Daily Update' : 'Weekly Update',
+    }),
+    [tasks, range, jiraBase, jiraTicketPath, preset]
   );
 
   function copyReport() {
@@ -153,7 +180,7 @@ export default function TasksApp() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `weekly-update-${isoDay(new Date())}.md`;
+    a.download = `${preset === 'day' ? 'daily' : 'weekly'}-update-${preset === 'day' ? dailyDate : isoDay(new Date())}.md`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -163,14 +190,52 @@ export default function TasksApp() {
   const selected = tasks.find((x) => x.id === selectedId) || null;
   const today = todayStr();
 
+  const orderedTasks = useMemo(() => {
+    if (orderBy === 'priority') return tasks;
+    if (orderBy === 'updated') {
+      return [...tasks].sort(
+        (a, b) => (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0)
+      );
+    }
+    const position = new Map(tasks.map((task, index) => [task.id, index]));
+    const statusOrder = Object.fromEntries(STATUSES.map((status, index) => [status.id, index]));
+    return [...tasks].sort((a, b) => {
+      const statusDiff = statusOrder[taskStatus(a)] - statusOrder[taskStatus(b)];
+      if (statusDiff) return statusDiff;
+      const aOrder = a.statusOrder;
+      const bOrder = b.statusOrder;
+      if (Number.isFinite(aOrder) && Number.isFinite(bOrder) && aOrder !== bOrder) return aOrder - bOrder;
+      if (Number.isFinite(aOrder) !== Number.isFinite(bOrder)) return Number.isFinite(aOrder) ? 1 : -1;
+      return position.get(a.id) - position.get(b.id);
+    });
+  }, [tasks, orderBy]);
+
+  const moveBounds = useMemo(() => {
+    if (orderBy === 'updated') return new Map();
+    const groups = new Map();
+    for (const task of orderedTasks) {
+      const groupKey = orderBy === 'priority'
+        ? `${task.done}:${task.priority}`
+        : taskStatus(task);
+      const group = groups.get(groupKey) || [];
+      group.push(task.id);
+      groups.set(groupKey, group);
+    }
+    const bounds = new Map();
+    for (const ids of groups.values()) {
+      ids.forEach((id, index) => bounds.set(id, { canMoveUp: index > 0, canMoveDown: index < ids.length - 1 }));
+    }
+    return bounds;
+  }, [orderedTasks, orderBy]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return tasks.filter((x) => {
+    return orderedTasks.filter((x) => {
       if (filter !== 'all' && taskStatus(x) !== filter) return false;
       if (q && !x.text.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [tasks, filter, query]);
+  }, [orderedTasks, filter, query]);
 
   const stats = useMemo(() => {
     const total = tasks.length;
@@ -235,7 +300,7 @@ export default function TasksApp() {
               <Plus size={15} aria-hidden="true" /> Add task
             </button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setExportOpen(true)}>
-              <FileText size={15} aria-hidden="true" /> Weekly update
+              <FileText size={15} aria-hidden="true" /> Updates
             </button>
           </div>
         </header>
@@ -288,14 +353,29 @@ export default function TasksApp() {
         {/* ---- Body: list + detail ---- */}
         <div className="tk-body">
           <div className="tk-list-panel">
-            <input
-              type="search"
-              className="tk-input tk-search"
-              placeholder="Search tasks…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search tasks"
-            />
+            <div className="tk-list-tools">
+              <input
+                type="search"
+                className="tk-input tk-search"
+                placeholder="Search tasks…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search tasks"
+              />
+              <label className="tk-order-control">
+                <span>Sort</span>
+                <select
+                  className="tk-input"
+                  value={orderBy}
+                  onChange={(e) => setOrderBy(e.target.value)}
+                  aria-label="Sort tasks by"
+                >
+                  <option value="priority">Priority</option>
+                  <option value="status">Status</option>
+                  <option value="updated">Recently updated</option>
+                </select>
+              </label>
+            </div>
             <ul className="tk-list">
               {filtered.length === 0 && <li className="tk-empty">No tasks here.</li>}
               {filtered.map((x) => {
@@ -304,10 +384,30 @@ export default function TasksApp() {
                 const open = (x.subtasks || []).length;
                 const openDone = (x.subtasks || []).filter((s) => s.done).length;
                 const overdue = x.dueDate && st !== 'done' && st !== 'cancelled' && x.dueDate < today;
+                const bounds = moveBounds.get(x.id) || { canMoveUp: false, canMoveDown: false };
                 return (
                   <li
                     key={x.id}
-                    className={`tk-item ${x.id === selectedId ? 'tk-item-on' : ''} ${x.done ? 'tk-item-done' : ''}`}
+                    className={`tk-item ${x.id === selectedId ? 'tk-item-on' : ''} ${x.done ? 'tk-item-done' : ''} ${x.id === draggedTaskId ? 'tk-item-dragging' : ''} ${dropTarget?.id === x.id ? `tk-item-drop-${dropTarget.position}` : ''}`}
+                    onDragOver={(e) => {
+                      const dragged = tasks.find((task) => task.id === draggedTaskId);
+                      if (orderBy === 'updated' || !dragged || dragged.id === x.id || !sameTaskGroup(dragged, x, orderBy)) return;
+                      e.preventDefault();
+                      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setDropTarget({ id: x.id, position: e.clientY > rect.top + rect.height / 2 ? 'after' : 'before' });
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const draggedId = e.dataTransfer?.getData('text/plain') || draggedTaskId;
+                      if (orderBy !== 'updated' && draggedId && draggedId !== x.id) {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const position = e.clientY > rect.top + rect.height / 2 ? 'after' : 'before';
+                        reorderTask(draggedId, x.id, orderBy, position);
+                      }
+                      setDraggedTaskId(null);
+                      setDropTarget(null);
+                    }}
                   >
                     <span className="tk-item-bar" style={{ background: m.color }} />
                     <button type="button" className="tk-item-select" onClick={() => setSelectedId(x.id)}>
@@ -341,18 +441,58 @@ export default function TasksApp() {
                         style={{ color: PRIORITY_COLOR[x.priority] || 'var(--text-muted)', flexShrink: 0 }}
                       />
                     </button>
-                    <button
-                      type="button"
-                      className="icon-btn icon-btn-sm tk-item-del"
-                      onClick={() => {
-                        removeTask(x.id);
-                        if (selectedId === x.id) setSelectedId(null);
-                      }}
-                      aria-label={`Delete task: ${x.text}`}
-                      title="Delete task"
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </button>
+                    <div className="tk-item-actions">
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn-sm tk-item-drag"
+                        draggable={orderBy !== 'updated'}
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', x.id);
+                          setDraggedTaskId(x.id);
+                        }}
+                        onDragEnd={() => {
+                          setDraggedTaskId(null);
+                          setDropTarget(null);
+                        }}
+                        aria-label={orderBy === 'updated' ? 'Reordering is unavailable while sorting by recent updates' : `Drag ${x.text} to reorder within ${orderBy}`}
+                        title={orderBy === 'updated' ? 'Reordering is unavailable while sorting by recent updates' : `Drag to reorder within ${orderBy}`}
+                      >
+                        <GripVertical size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn-sm tk-item-move"
+                        onClick={() => moveTask(x.id, -1, orderBy)}
+                        disabled={orderBy === 'updated' || !bounds.canMoveUp}
+                        aria-label={`Move ${x.text} up within its ${orderBy} group`}
+                        title={`Move up within ${orderBy}`}
+                      >
+                        <ArrowUp size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn-sm tk-item-move"
+                        onClick={() => moveTask(x.id, 1, orderBy)}
+                        disabled={orderBy === 'updated' || !bounds.canMoveDown}
+                        aria-label={`Move ${x.text} down within its ${orderBy} group`}
+                        title={`Move down within ${orderBy}`}
+                      >
+                        <ArrowDown size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn-sm tk-item-del"
+                        onClick={() => {
+                          removeTask(x.id);
+                          if (selectedId === x.id) setSelectedId(null);
+                        }}
+                        aria-label={`Delete task: ${x.text}`}
+                        title="Delete task"
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -680,7 +820,7 @@ export default function TasksApp() {
             className="tk-modal-overlay"
             role="dialog"
             aria-modal="true"
-            aria-label="Export weekly update"
+            aria-label="Export updates"
             onClick={(e) => {
               if (e.target === e.currentTarget) setExportOpen(false);
             }}
@@ -688,7 +828,7 @@ export default function TasksApp() {
             <div className="tk-modal">
               <div className="tk-modal-head">
                 <h3 className="tk-modal-title">
-                  <FileText size={16} aria-hidden="true" /> Weekly update
+                  <FileText size={16} aria-hidden="true" /> Updates
                 </h3>
                 <button
                   type="button"
@@ -702,7 +842,7 @@ export default function TasksApp() {
 
               <div className="tk-modal-controls">
                 <label className="tk-field">
-                  <span className="tk-field-label">Time range</span>
+                  <span className="tk-field-label">Period</span>
                   <select className="tk-input" value={preset} onChange={(e) => setPreset(e.target.value)}>
                     {RANGE_OPTIONS.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -711,6 +851,17 @@ export default function TasksApp() {
                     ))}
                   </select>
                 </label>
+                {preset === 'day' && (
+                  <label className="tk-field">
+                    <span className="tk-field-label">Date</span>
+                    <input
+                      type="date"
+                      className="tk-input"
+                      value={dailyDate}
+                      onChange={(e) => setDailyDate(e.target.value)}
+                    />
+                  </label>
+                )}
                 {preset === 'custom' && (
                   <>
                     <label className="tk-field">

@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { usePersistedState } from './usePersistedState';
-import { DEFAULT_STATUS } from '../lib/taskStatuses';
+import { DEFAULT_STATUS, taskStatus } from '../lib/taskStatuses';
 
 const TASKS_KEY = 'tasks';
 
@@ -16,6 +16,57 @@ function uid() {
 function nextPriority(p) {
   const i = PRIORITIES.indexOf(p);
   return PRIORITIES[(i + 1) % PRIORITIES.length];
+}
+
+function compareTaskDefault(a, b) {
+  if (a.done !== b.done) return a.done ? 1 : -1;
+  const priorityDiff = PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority);
+  if (priorityDiff) return priorityDiff;
+  const aOrder = a.priorityOrder;
+  const bOrder = b.priorityOrder;
+  if (Number.isFinite(aOrder) && Number.isFinite(bOrder) && aOrder !== bOrder) return aOrder - bOrder;
+  if (Number.isFinite(aOrder) !== Number.isFinite(bOrder)) return Number.isFinite(aOrder) ? 1 : -1;
+  return (b.createdAt ?? 0) - (a.createdAt ?? 0);
+}
+
+function compareTaskOrder(a, b, orderKey) {
+  const aOrder = a[orderKey];
+  const bOrder = b[orderKey];
+  if (Number.isFinite(aOrder) && Number.isFinite(bOrder) && aOrder !== bOrder) return aOrder - bOrder;
+  if (Number.isFinite(aOrder) !== Number.isFinite(bOrder)) return Number.isFinite(aOrder) ? 1 : -1;
+  return compareTaskDefault(a, b);
+}
+
+function taskMatchesGroup(task, anchor, groupBy) {
+  return groupBy === 'priority'
+    ? task.priority === anchor.priority && task.done === anchor.done
+    : taskStatus(task) === taskStatus(anchor);
+}
+
+function sortedTaskGroup(tasks, anchor, groupBy) {
+  const orderKey = groupBy === 'priority' ? 'priorityOrder' : 'statusOrder';
+  return tasks.filter((task) => taskMatchesGroup(task, anchor, groupBy))
+    .sort((a, b) => compareTaskOrder(a, b, orderKey));
+}
+
+function reorderTaskList(tasks, id, targetId, groupBy, placement) {
+  if (!['priority', 'status'].includes(groupBy) || !['before', 'after'].includes(placement)) return tasks;
+  const current = tasks.find((task) => task.id === id);
+  const target = tasks.find((task) => task.id === targetId);
+  if (!current || !target || id === targetId || !taskMatchesGroup(target, current, groupBy)) return tasks;
+
+  const orderKey = groupBy === 'priority' ? 'priorityOrder' : 'statusOrder';
+  const group = sortedTaskGroup(tasks, current, groupBy);
+  const currentIndex = group.findIndex((task) => task.id === id);
+  group.splice(currentIndex, 1);
+  let targetIndex = group.findIndex((task) => task.id === targetId);
+  if (placement === 'after') targetIndex += 1;
+  group.splice(targetIndex, 0, current);
+
+  const positions = new Map(group.map((task, position) => [task.id, position]));
+  return tasks.map((task) =>
+    positions.has(task.id) ? { ...task, [orderKey]: positions.get(task.id) } : task
+  );
 }
 
 // Owns the task list and its persistence. Tasks carry rich fields (status,
@@ -76,6 +127,28 @@ export function useTasks() {
 
   const removeTask = useCallback(
     (id) => setTasks((prev) => prev.filter((t) => t.id !== id)),
+    [setTasks]
+  );
+
+  const moveTask = useCallback(
+    (id, direction, groupBy) => {
+      if (!['priority', 'status'].includes(groupBy) || ![-1, 1].includes(direction)) return;
+      setTasks((prev) => {
+        const current = prev.find((task) => task.id === id);
+        if (!current) return prev;
+        const group = sortedTaskGroup(prev, current, groupBy);
+        const index = group.findIndex((task) => task.id === id);
+        const target = group[index + direction];
+        if (!target) return prev;
+        return reorderTaskList(prev, id, target.id, groupBy, direction < 0 ? 'before' : 'after');
+      });
+    },
+    [setTasks]
+  );
+
+  const reorderTask = useCallback(
+    (id, targetId, groupBy, placement) =>
+      setTasks((prev) => reorderTaskList(prev, id, targetId, groupBy, placement)),
     [setTasks]
   );
 
@@ -159,14 +232,7 @@ export function useTasks() {
     [patch]
   );
 
-  const sorted = useMemo(() => {
-    const weight = (t) => PRIORITIES.indexOf(t.priority);
-    return [...tasks].sort((a, b) => {
-      if (a.done !== b.done) return a.done ? 1 : -1; // open before done
-      if (!a.done && weight(a) !== weight(b)) return weight(b) - weight(a); // high first
-      return (b.createdAt ?? 0) - (a.createdAt ?? 0); // newest first
-    });
-  }, [tasks]);
+  const sorted = useMemo(() => [...tasks].sort(compareTaskDefault), [tasks]);
 
   const openCount = useMemo(() => tasks.filter((t) => !t.done).length, [tasks]);
   const doneCount = tasks.length - openCount;
@@ -178,6 +244,8 @@ export function useTasks() {
     addTask,
     toggleTask,
     removeTask,
+    moveTask,
+    reorderTask,
     cyclePriority,
     clearCompleted,
     addSubtask,

@@ -183,8 +183,30 @@
   gap: 0.5rem;
 }
 
-.tk-search {
+.tk-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   flex-shrink: 0;
+}
+
+.tk-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.tk-order-control {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.tk-order-control .tk-input {
+  width: auto;
+  padding: 0.35rem 0.4rem;
 }
 
 .tk-list {
@@ -220,6 +242,18 @@
   background-color: var(--bg-tertiary);
 }
 
+.tk-item-dragging {
+  opacity: 0.45;
+}
+
+.tk-item-drop-before {
+  box-shadow: inset 0 2px var(--accent-primary);
+}
+
+.tk-item-drop-after {
+  box-shadow: inset 0 -2px var(--accent-primary);
+}
+
 .tk-item-select {
   flex: 1;
   min-width: 0;
@@ -236,10 +270,35 @@
 }
 
 /* Delete button, revealed on row hover/focus. */
+.tk-item-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.05rem;
+}
+
+.tk-item-move {
+  color: var(--text-muted);
+}
+
+.tk-item-drag {
+  color: var(--text-muted);
+  cursor: grab;
+}
+
+.tk-item-drag:active {
+  cursor: grabbing;
+}
+
+.tk-item-move:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
 .tk-item-del {
   flex-shrink: 0;
   align-self: center;
-  margin-right: 0.25rem;
+  margin-right: 0.1rem;
   opacity: 0;
   color: var(--text-muted);
 }

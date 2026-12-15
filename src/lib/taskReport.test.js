@@ -61,6 +61,25 @@ describe('taskReport', () => {
     expect(md).not.toContain('old note');
   });
 
+  it('renders a daily update for a single day', () => {
+    const dayStart = new Date('2024-01-15T00:00:00').getTime();
+    const dayEnd = new Date('2024-01-16T00:00:00').getTime() - 1;
+    const tasks = [
+      mk({ id: 'today', text: 'Today task', updatedAt: dayStart + 1000 }),
+      mk({ id: 'yesterday', text: 'Yesterday task', updatedAt: dayStart - 1000 }),
+    ];
+    const md = buildWeeklyReport(tasks, {
+      from: dayStart,
+      to: dayEnd,
+      title: 'Daily Update',
+      now: dayEnd,
+    });
+
+    expect(md).toContain('# Daily Update');
+    expect(md).toContain('Today task');
+    expect(md).not.toContain('Yesterday task');
+  });
+
   it('says there was no activity for an empty period', () => {
     const md = buildWeeklyReport([], { from: FROM, to: NOW, now: NOW });
     expect(md).toContain('No task activity');

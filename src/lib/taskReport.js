@@ -22,10 +22,13 @@ export function tasksInRange(tasks, from, to) {
   });
 }
 
-export function buildWeeklyReport(tasks, { from, to, jiraBase, jiraTicketPath, now = Date.now() }) {
+export function buildWeeklyReport(
+  tasks,
+  { from, to, jiraBase, jiraTicketPath, title = 'Weekly Update', now = Date.now() }
+) {
   const included = tasksInRange(tasks, from, to);
   const out = [];
-  out.push(`# Weekly Update — ${fmtDay(from)}–${fmtDayYear(to)}`);
+  out.push(`# ${title} — ${fmtDay(from)}–${fmtDayYear(to)}`);
   out.push('');
   out.push(
     `_${included.length} task${included.length === 1 ? '' : 's'} with activity · generated ${fmtDayYear(now)}_`

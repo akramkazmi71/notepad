@@ -12,6 +12,7 @@ describe('taskStatuses', () => {
 
   it('statusMeta resolves known ids and falls back to the default', () => {
     expect(statusMeta('in_dev').label).toBe('In Progress');
+    expect(statusMeta('discussion').label).toBe('Under Discussion');
     expect(statusMeta('nope').id).toBe(DEFAULT_STATUS);
   });
 
@@ -23,6 +24,7 @@ describe('taskStatuses', () => {
 
   it('taskStatus normalises legacy/invalid tasks', () => {
     expect(taskStatus({ status: 'qa' })).toBe('qa');
+    expect(taskStatus({ status: 'discussion' })).toBe('discussion');
     expect(taskStatus({ done: true })).toBe('done');
     expect(taskStatus({ done: false })).toBe(DEFAULT_STATUS);
     expect(taskStatus({ status: 'bogus', done: true })).toBe('done');
