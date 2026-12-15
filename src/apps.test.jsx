@@ -176,6 +176,7 @@ describe('tool apps', () => {
     fireEvent.change(dateInput, { target: { value: '2024-01-15' } });
 
     expect(dateInput).toHaveValue('2024-01-15');
+    expect(dateInput).toHaveAttribute('lang', 'en-GB');
     expect(screen.getByRole('textbox', { name: /report preview/i }).value).toContain('# Daily Update');
   });
 });

@@ -5,11 +5,10 @@ import { STATUSES, taskStatus } from './taskStatuses';
 import { jiraUrl, jiraLabel } from './jira';
 
 function fmtDay(ts) {
-  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-}
-
-function fmtDayYear(ts) {
-  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const date = new Date(ts);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${day}/${month}/${date.getFullYear()}`;
 }
 
 // Tasks with any activity within [from, to].
@@ -28,10 +27,10 @@ export function buildWeeklyReport(
 ) {
   const included = tasksInRange(tasks, from, to);
   const out = [];
-  out.push(`# ${title} — ${fmtDay(from)}–${fmtDayYear(to)}`);
+  out.push(`# ${title} — ${fmtDay(from)}–${fmtDay(to)}`);
   out.push('');
   out.push(
-    `_${included.length} task${included.length === 1 ? '' : 's'} with activity · generated ${fmtDayYear(now)}_`
+    `_${included.length} task${included.length === 1 ? '' : 's'} with activity · generated ${fmtDay(now)}_`
   );
   out.push('');
 

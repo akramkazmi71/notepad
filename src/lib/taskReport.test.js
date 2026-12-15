@@ -54,6 +54,7 @@ describe('taskReport', () => {
     ];
     const md = buildWeeklyReport(tasks, { from: FROM, to: NOW, jiraBase: 'https://t.atlassian.net', now: NOW });
     expect(md).toContain('# Weekly Update');
+    expect(md).toMatch(/# Weekly Update — \d{2}\/\d{2}\/2023–\d{2}\/\d{2}\/2023/);
     expect(md).toContain('### In Progress');
     expect(md).toContain('**Export feature**');
     expect(md).toContain('[PROJ-1](https://t.atlassian.net/browse/PROJ-1)');
@@ -76,6 +77,7 @@ describe('taskReport', () => {
     });
 
     expect(md).toContain('# Daily Update');
+    expect(md).toContain('15/01/2024–15/01/2024');
     expect(md).toContain('Today task');
     expect(md).not.toContain('Yesterday task');
   });

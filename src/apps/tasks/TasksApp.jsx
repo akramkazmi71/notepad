@@ -857,6 +857,7 @@ export default function TasksApp() {
                     <input
                       type="date"
                       className="tk-input"
+                      lang="en-GB"
                       value={dailyDate}
                       onChange={(e) => setDailyDate(e.target.value)}
                     />
@@ -869,6 +870,7 @@ export default function TasksApp() {
                       <input
                         type="date"
                         className="tk-input"
+                        lang="en-GB"
                         value={cFrom}
                         onChange={(e) => setCFrom(e.target.value)}
                       />
@@ -878,6 +880,7 @@ export default function TasksApp() {
                       <input
                         type="date"
                         className="tk-input"
+                        lang="en-GB"
                         value={cTo}
                         onChange={(e) => setCTo(e.target.value)}
                       />
